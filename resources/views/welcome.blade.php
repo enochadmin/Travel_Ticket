@@ -247,7 +247,7 @@
             border: 1px solid var(--stage-border);
             box-shadow: var(--stage-shadow);
             perspective: 1200px;
-            min-height: 440px;
+            min-height: clamp(320px, 50vh, 440px);
         }
 
         .eec-3d-scene {
@@ -620,7 +620,7 @@
 </nav>
 
 <!-- HERO: Full-Width Floating 3D EEC Logo -> Actions -->
-<section class="hero-bg min-h-screen flex items-center pt-28 pb-20 px-6">
+<section class="hero-bg min-h-screen flex items-center" style="padding: 6.5rem 1.5rem 3.5rem;">
     <div class="max-w-7xl mx-auto w-full text-center">
 
         <!-- Full-Width Floating 3D EEC Logo Stage -->
