@@ -20,6 +20,10 @@ class NotificationController extends Controller
             if ($ticketId) {
                 return redirect()->route('travel-requests.show', $ticketId);
             }
+            $registrationId = $notification->data['registration_id'] ?? null;
+            if ($registrationId) {
+                return redirect()->route('user-registrations.index');
+            }
         }
 
         return redirect()->route('dashboard');
@@ -31,6 +35,16 @@ class NotificationController extends Controller
     public function markAllRead()
     {
         Auth::user()->unreadNotifications->markAsRead();
+        return back();
+    }
+
+    /**
+     * Remove already-read notifications from the dropdown.
+     * Unread notifications are kept so nothing pending is lost.
+     */
+    public function clearRead()
+    {
+        Auth::user()->notifications()->whereNotNull('read_at')->delete();
         return back();
     }
 }

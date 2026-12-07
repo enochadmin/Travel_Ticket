@@ -24,9 +24,10 @@
             'rejected' => ['label' => 'Rejected', 'color' => 'bg-red-100 text-red-800'],
         ];
         $s = $statusMap[$travelRequest->status] ?? ['label' => $travelRequest->status, 'color' => 'bg-gray-100 text-gray-700'];
-        $pmProjectId = Auth::user()->hasRole('project-manager')
-            ? Auth::user()->approverProjectId()
-            : null;
+        $pmProjectIds = Auth::user()->hasAnyRole(['project-manager', 'head-office-manager'])
+            ? Auth::user()->approverProjectIds()
+            : collect();
+        $isHeadOfficeManager = Auth::user()->hasRole('head-office-manager');
     @endphp
 
     <div class="max-w-3xl space-y-5">
@@ -37,8 +38,12 @@
                 style="background:linear-gradient(90deg,#eff6ff,#fff)">
                 <div>
                     <h2 class="text-lg font-bold text-gray-800">Request #{{ $travelRequest->id }}</h2>
-                    <p class="text-xs text-gray-400 mt-0.5">Submitted by <span
-                            class="font-semibold text-gray-600">{{ $travelRequest->user->name }}</span></p>
+                    <p class="text-xs text-gray-400 mt-0.5 flex items-center gap-2 flex-wrap">Submitted by
+                        <span class="inline-flex items-center gap-2">
+                            <x-user-badge :user="$travelRequest->user" size="sm" />
+                            <span class="font-semibold text-gray-600">{{ $travelRequest->user->name }}</span>
+                        </span>
+                    </p>
                     @if($travelRequest->status === 'pending_pm')
                         @php
                             $pm = $travelRequest->project?->manager;
@@ -83,6 +88,8 @@
                 @endforeach
             </div>
 
+            @include('travel_requests._passengers_display', ['travelRequest' => $travelRequest])
+
             @if($travelRequest->remarks)
                 <div class="px-6 py-4 border-t border-gray-50">
                     <p class="text-xs text-gray-400 font-semibold uppercase tracking-wider mb-1">Remarks</p>
@@ -113,21 +120,21 @@
         {{-- Approval Actions --}}
         <div x-data="{ rejectModal: false, rejectAction: '' }" class="flex flex-wrap gap-3 items-center">
 
-            @if(Auth::user()->hasRole('project-manager') && $travelRequest->status === 'pending_pm' && $pmProjectId && (int) $pmProjectId === (int) $travelRequest->project_id)
-                <form action="{{ route('travel-requests.approve', $travelRequest) }}" method="POST">
+            @if(Auth::user()->hasAnyRole(['project-manager', 'head-office-manager']) && $travelRequest->status === 'pending_pm' && $pmProjectIds->contains((int) $travelRequest->project_id))
+                <form action="{{ route('travel-requests.approve', $travelRequest) }}" method="POST" data-prevent-double-submit data-submitting-text="Approving...">
                     @csrf @method('PATCH')
                     <button
                         class="px-5 py-2.5 rounded-xl bg-green-500 hover:bg-green-600 text-white text-sm font-semibold transition">✓
-                        Approve as PM</button>
+                        {{ $isHeadOfficeManager ? 'Approve as Head Office Manager' : 'Approve as PM' }}</button>
                 </form>
                 <button type="button"
                     @click="rejectAction='{{ route('travel-requests.reject', $travelRequest) }}'; rejectModal=true"
                     class="px-5 py-2.5 rounded-xl bg-red-500 hover:bg-red-600 text-white text-sm font-semibold transition">✗
-                    Reject as PM</button>
+                    {{ $isHeadOfficeManager ? 'Reject as Head Office Manager' : 'Reject as PM' }}</button>
             @endif
 
             @if(Auth::user()->hasRole('commercial-director') && in_array($travelRequest->status, ['pending_commercial', 'pending_hod'], true))
-                <form action="{{ route('travel-requests.approve', $travelRequest) }}" method="POST">
+                <form action="{{ route('travel-requests.approve', $travelRequest) }}" method="POST" data-prevent-double-submit data-submitting-text="Approving...">
                     @csrf @method('PATCH')
                     <button
                         class="px-5 py-2.5 rounded-xl bg-green-500 hover:bg-green-600 text-white text-sm font-semibold transition">✓
@@ -140,7 +147,7 @@
             @endif
 
             @if(Auth::user()->hasRole('ceo') && $travelRequest->status === 'pending_ceo')
-                <form action="{{ route('travel-requests.approve', $travelRequest) }}" method="POST">
+                <form action="{{ route('travel-requests.approve', $travelRequest) }}" method="POST" data-prevent-double-submit data-submitting-text="Approving...">
                     @csrf @method('PATCH')
                     <button
                         class="px-5 py-2.5 rounded-xl bg-green-500 hover:bg-green-600 text-white text-sm font-semibold transition">âœ“
@@ -150,6 +157,20 @@
                     @click="rejectAction='{{ route('travel-requests.reject', $travelRequest) }}'; rejectModal=true"
                     class="px-5 py-2.5 rounded-xl bg-red-500 hover:bg-red-600 text-white text-sm font-semibold transition">âœ—
                     Reject as CEO</button>
+            @endif
+
+            @if($travelRequest->user_id === Auth::id() && Auth::user()->can('delete own ticket') && ($travelRequest->status === 'pending_pm' || ($travelRequest->status === 'pending_commercial' && (Auth::user()->hasAnyRole(['project-manager', 'head-office-manager']) || $travelRequest->project?->managerIsCommercialDirector()))))
+                <form action="{{ route('travel-requests.destroy', $travelRequest) }}" method="POST"
+                    data-prevent-double-submit data-submitting-text="Deleting..."
+                    data-confirm-form
+                    data-confirm-title="Delete travel request"
+                    data-confirm-message="Are you sure you want to delete this travel request? This cannot be undone."
+                    data-confirm-label="Delete">
+                    @csrf @method('DELETE')
+                    <button type="submit"
+                        class="px-5 py-2.5 rounded-xl bg-red-500 hover:bg-red-600 text-white text-sm font-semibold transition">🗑
+                        Delete Request</button>
+                </form>
             @endif
 
             <a href="{{ route('travel-requests.index') }}"
@@ -176,7 +197,7 @@
                     <p class="text-sm text-gray-500 text-center mb-6">Please provide a reason for rejection. This will
                         be visible to the requester.</p>
 
-                    <form :action="rejectAction" method="POST">
+                    <form :action="rejectAction" method="POST" data-prevent-double-submit data-submitting-text="Rejecting...">
                         @csrf
                         @method('PATCH')
                         <div class="mb-5">
@@ -201,4 +222,24 @@
             </div>
         </div>
     </div>
+
+    <script>
+        (function () {
+            document.querySelectorAll('form[data-prevent-double-submit]').forEach(function (form) {
+                form.addEventListener('submit', function (e) {
+                    if (form.dataset.submitting === 'true') {
+                        e.preventDefault();
+                        return;
+                    }
+                    form.dataset.submitting = 'true';
+                    var btn = form.querySelector('button[type="submit"]');
+                    if (btn) {
+                        btn.disabled = true;
+                        btn.dataset.originalHtml = btn.innerHTML;
+                        btn.innerHTML = form.getAttribute('data-submitting-text') || 'Saving...';
+                    }
+                });
+            });
+        })();
+    </script>
 </x-app-layout>

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Project;
 use App\Models\User;
+use App\Models\UserRegistration;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Maatwebsite\Excel\Facades\Excel;
@@ -14,9 +15,20 @@ use Spatie\Permission\Models\Role;
 
 class UserController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $users = User::with(['roles', 'project', 'managedProject'])->paginate(15);
+        $query = User::with(['roles', 'project', 'managedProject']);
+        
+        // Search functionality
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', '%' . $search . '%')
+                    ->orWhere('email', 'like', '%' . $search . '%');
+            });
+        }
+        
+        $users = $query->orderBy('name')->paginate(15)->withQueryString();
 
         return view('users.index', compact('users'));
     }
@@ -58,8 +70,10 @@ class UserController extends Controller
     {
         $roles = Role::all();
         $projects = Project::with('manager')->orderBy('name')->get();
+        $requestedProjectName = UserRegistration::where('user_id', $user->id)
+            ->value('project_name');
 
-        return view('users.edit', compact('user', 'roles', 'projects'));
+        return view('users.edit', compact('user', 'roles', 'projects', 'requestedProjectName'));
     }
 
     public function update(Request $request, User $user)

@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\ReceptionTicket;
 use App\Models\Project;
+use App\Models\User;
+use App\Notifications\TicketStatusUpdated;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -100,13 +102,70 @@ class ReceptionTicketController extends Controller
         return view('reception.tickets.show', compact('ticket'));
     }
 
+    /**
+     * Reject an already-approved ticket (e.g. duplicate/repeated request).
+     * The rejection reason stays on the ticket and admins + commercial
+     * directors are notified.
+     */
+    public function reject(Request $request, ReceptionTicket $ticket)
+    {
+        if ($ticket->status !== 'approved') {
+            abort(404);
+        }
+
+        $validated = $request->validate([
+            'rejection_reason' => 'required|string|max:1000',
+        ]);
+
+        $ticket->update([
+            'status' => 'rejected',
+            'rejection_reason' => $validated['rejection_reason'],
+        ]);
+
+        $receptionUser = Auth::user();
+        $message = 'Ticket ' . $ticket->origin . ' → ' . $ticket->destination
+            . ' (#' . $ticket->id . ') was rejected by Reception (' . $receptionUser->name . '). Reason: '
+            . $validated['rejection_reason'];
+
+        // Notify the requester
+        if ($ticket->user) {
+            $ticket->user->notify(new TicketStatusUpdated($ticket, 'Your ticket for ' . $ticket->destination . ' was rejected by Reception. Reason: ' . $validated['rejection_reason'], 'error'));
+        }
+
+        // Notify all admins
+        $admins = User::role('admin')->get();
+        foreach ($admins as $admin) {
+            $admin->notify(new TicketStatusUpdated($ticket, $message, 'error'));
+        }
+
+        // Notify all commercial directors
+        $directors = User::role('commercial-director')->get();
+        foreach ($directors as $director) {
+            $director->notify(new TicketStatusUpdated($ticket, $message, 'error'));
+        }
+
+        return redirect()->route('reception.tickets.index')
+            ->with('success', 'Ticket rejected. The requester, admins and commercial directors have been notified.');
+    }
+
     public function export(Request $request)
     {
-        $tickets = $this->filteredApprovedQuery($request)->get();
+        // Check if we should export archived tickets
+        $exportArchived = $request->filled('archived') && $request->archived === '1';
+        
+        if ($exportArchived) {
+            // Export archived tickets
+            $tickets = $this->filteredArchivedQuery($request)->get();
+            $filename = 'archived-tickets.csv';
+        } else {
+            // Export approved (non-archived) tickets
+            $tickets = $this->filteredApprovedQuery($request)->get();
+            $filename = 'approved-tickets.csv';
+        }
 
         $headers = [
             'Content-Type' => 'text/csv',
-            'Content-Disposition' => 'attachment; filename="approved-tickets.csv"',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
         ];
 
         $callback = function () use ($tickets) {
@@ -120,6 +179,8 @@ class ReceptionTicketController extends Controller
                 'Return Date',
                 'Approved By (PM)',
                 'Approved By (Director)',
+                'Archived At',
+                'Archived By',
             ]);
 
             foreach ($tickets as $ticket) {
@@ -132,6 +193,8 @@ class ReceptionTicketController extends Controller
                     $ticket->return_date,
                     $ticket->pm?->name,
                     $ticket->hod?->name,
+                    $ticket->archived_at ? \Carbon\Carbon::parse($ticket->archived_at)->format('Y-m-d H:i') : '—',
+                    $ticket->archivedBy?->name ?? '—',
                 ]);
             }
 

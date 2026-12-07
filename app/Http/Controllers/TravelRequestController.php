@@ -75,19 +75,25 @@ class TravelRequestController extends Controller
         $query = TravelRequest::with(['user', 'project']);
         $viewType = $request->query('view');
 
-        if ($user->hasAnyRole(['admin', 'ceo', 'head-office-director', 'commercial-director'])) {
-            if ($user->hasRole('commercial-director') && $viewType === 'personal') {
+        if ($user->hasRole('commercial-director')) {
+            if ($viewType === 'personal') {
                 $query->where('user_id', $user->id);
-            } elseif ($user->hasRole('commercial-director') && $viewType === 'approved') {
-                $query->where('hod_id', $user->id);
+            } elseif ($viewType === 'all') {
+                // Total card: every request in the system (no default filter).
+            } elseif (($viewType === 'approved' || $viewType === null) && ! $request->filled('status')) {
+                // Default Travel Requests tab and "approved" history: only requests approved by the PM
+                // (i.e. awaiting the Commercial Director's decision). Explicit ?status= filters take precedence.
+                $query->where('status', 'pending_commercial');
             }
-        } elseif ($user->hasRole('project-manager')) {
+        } elseif ($user->hasAnyRole(['admin', 'ceo', 'head-office-director'])) {
+            // Unrestricted roles see everything (filters below still apply).
+        } elseif ($user->hasAnyRole(['project-manager', 'head-office-manager'])) {
             if ($viewType === 'personal') {
                 $query->where('user_id', $user->id);
             } else {
-                // PMs see everything in their project
-                $pmProjectId = $user->approverProjectId();
-                $query->where('project_id', $pmProjectId ?? -1);
+                // PMs / Head Office Managers see requests from every project they manage
+                $pmProjectIds = $user->approverProjectIds();
+                $query->whereIn('project_id', $pmProjectIds->isEmpty() ? [-1] : $pmProjectIds);
             }
         } else {
             // Regular users see only their own
@@ -98,6 +104,7 @@ class TravelRequestController extends Controller
         $status = $request->query('status');
         $flightType = $request->query('flight_type');
         $projectId = $request->query('project_id');
+        $headOfficeOnly = $request->boolean('head_office_only');
         $dateFrom = $request->query('date_from');
         $dateTo = $request->query('date_to');
         $keyword = trim((string) $request->query('keyword', ''));
@@ -118,6 +125,12 @@ class TravelRequestController extends Controller
 
         if ($projectId) {
             $query->where('project_id', $projectId);
+        }
+
+        // Head-office-only view: restrict to records whose project is a head-office
+        // department (discipline = Head-Office, or legacy head-office naming).
+        if ($headOfficeOnly) {
+            $query->forHeadOffice();
         }
 
         if ($flightType) {
@@ -158,6 +171,7 @@ class TravelRequestController extends Controller
         $filters = [
             'status' => $status,
             'project_id' => $projectId,
+            'head_office_only' => $headOfficeOnly,
             'flight_type' => $flightType,
             'date_from' => $dateFrom,
             'date_to' => $dateTo,
@@ -222,17 +236,7 @@ class TravelRequestController extends Controller
         if (Auth::user()->hasRole('reception')) {
             abort(403);
         }
-        $validated = $request->validate([
-            'project_id' => 'required|exists:projects,id',
-            'destination' => ['required', 'string', 'max:255', Rule::exists('cities', 'name')->where('is_active', true)],
-            'origin' => ['required', 'string', 'max:255', Rule::exists('cities', 'name')->where('is_active', true)],
-            'passenger_count' => 'required|integer|min:1',
-            'flight_type' => 'required|in:national,international',
-            'travel_date' => 'required|date',
-            'return_date' => 'nullable|date|after_or_equal:travel_date',
-            'purpose' => 'required|string',
-            'remarks' => 'nullable|string',
-        ]);
+        $validated = $this->validateTravelRequest($request);
 
         $user = Auth::user();
         $isPrivileged = $user->hasAnyRole(['admin', 'head-office-director', 'commercial-director', 'ceo']);
@@ -295,8 +299,10 @@ class TravelRequestController extends Controller
             return redirect()->route('travel-requests.index')->with('success', 'CEO request auto-approved and sent to Reception.');
         }
 
-        // If the requester is a project manager, we skip the PM approval stage.
-        if ($user->hasRole('project-manager')) {
+        // Skip the PM approval stage when the requester is a Project Manager or Head Office
+        // Manager, or when the project's assigned manager is a Commercial Director (no PM
+        // assigned to the project — the request goes straight to the Commercial Director).
+        if ($user->hasAnyRole(['project-manager', 'head-office-manager']) || $travelRequest->project->managerIsCommercialDirector()) {
             $travelRequest->status = 'pending_commercial';
         } else {
             $travelRequest->status = 'pending_pm';
@@ -327,11 +333,11 @@ class TravelRequestController extends Controller
             abort(403);
         }
         $user = Auth::user();
-        $pmProjectId = $user->hasRole('project-manager') ? $user->approverProjectId() : null;
+        $pmProjectIds = $user->hasAnyRole(['project-manager', 'head-office-manager']) ? $user->approverProjectIds() : collect();
 
         if (
             ! $user->hasRole('admin') && ! $user->hasRole('ceo') && ! $user->hasRole('commercial-director') && ! $user->hasRole('head-office-director') &&
-            ! ($user->hasRole('project-manager') && $pmProjectId && (int) $travelRequest->project_id === (int) $pmProjectId) &&
+            ! ($user->hasAnyRole(['project-manager', 'head-office-manager']) && $pmProjectIds->contains((int) $travelRequest->project_id)) &&
             $travelRequest->user_id != $user->id
         ) {
             abort(403);
@@ -354,7 +360,10 @@ class TravelRequestController extends Controller
         // Only allow edit before the first approval stage:
         // - Regular users: only while pending_pm
         // - PM requester (skips PM stage): allow while pending_commercial
-        if ($travelRequest->status === 'pending_commercial' && !Auth::user()->hasRole('project-manager')) {
+        // - CD-managed project (no PM): pending_commercial IS the first stage
+        if ($travelRequest->status === 'pending_commercial'
+            && !Auth::user()->hasAnyRole(['project-manager', 'head-office-manager'])
+            && ! $travelRequest->project?->managerIsCommercialDirector()) {
             abort(403, 'Cannot edit this request after PM approval.');
         }
 
@@ -363,7 +372,21 @@ class TravelRequestController extends Controller
             old('destination', $travelRequest->destination)
         );
 
-        return view('travel_requests.edit', compact('travelRequest', 'cities'));
+        // The project can be changed while editing — limited to the projects the
+        // user is assigned to (privileged roles may pick any project, like on create).
+        $user = Auth::user();
+        $isPrivileged = $user->hasAnyRole(['admin', 'head-office-director', 'commercial-director', 'ceo']);
+
+        $projects = $isPrivileged
+            ? Project::orderBy('name')->get()
+            : $this->requestableProjectsFor($user)
+                ->push($travelRequest->project)
+                ->filter()
+                ->unique('id')
+                ->sortBy('name')
+                ->values();
+
+        return view('travel_requests.edit', compact('travelRequest', 'cities', 'projects'));
     }
 
     public function update(Request $request, TravelRequest $travelRequest)
@@ -375,21 +398,54 @@ class TravelRequestController extends Controller
             abort(403, 'Cannot edit this request at this stage.');
         }
 
-        if ($travelRequest->status === 'pending_commercial' && !Auth::user()->hasRole('project-manager')) {
+        if ($travelRequest->status === 'pending_commercial'
+            && !Auth::user()->hasAnyRole(['project-manager', 'head-office-manager'])
+            && ! $travelRequest->project?->managerIsCommercialDirector()) {
             abort(403, 'Cannot edit this request after PM approval.');
         }
 
-        $validated = $request->validate([
-            'destination' => ['required', 'string', 'max:255', Rule::exists('cities', 'name')->where('is_active', true)],
-            'origin' => ['required', 'string', 'max:255', Rule::exists('cities', 'name')->where('is_active', true)],
-            'passenger_count' => 'required|integer|min:1',
-            'flight_type' => 'required|in:national,international',
-            'travel_date' => 'required|date',
-            'return_date' => 'nullable|date|after_or_equal:travel_date',
-            'purpose' => 'required|string',
-            'remarks' => 'nullable|string',
-        ]);
+        $user = Auth::user();
+        $isPrivileged = $user->hasAnyRole(['admin', 'head-office-director', 'commercial-director', 'ceo']);
+
+        // The project may only be changed to one the user is assigned to
+        // (privileged roles may pick any project, like on create).
+        $allowedProjectIds = $isPrivileged
+            ? Project::pluck('id')
+            : $user->memberProjectIds();
+
+        $validated = $this->validateTravelRequest($request, includeProject: false);
+        $validated['project_id'] = $request->validate([
+            'project_id' => ['required', 'exists:projects,id', Rule::in($allowedProjectIds->all())],
+        ])['project_id'];
+
+        $oldStatus = $travelRequest->status;
         $travelRequest->update($validated);
+        $travelRequest->load('project'); // refresh relation in case the project changed
+
+        // Recompute the approval stage for the (possibly) new project, so the request
+        // always lands with the right approver: the PM stage is skipped when the
+        // requester is a PM or the project is managed by a Commercial Director.
+        $newStatus = ($user->hasAnyRole(['project-manager', 'head-office-manager']) || $travelRequest->project->managerIsCommercialDirector())
+            ? 'pending_commercial'
+            : 'pending_pm';
+
+        if ($newStatus !== $oldStatus) {
+            $travelRequest->update(['status' => $newStatus]);
+
+            if ($newStatus === 'pending_commercial') {
+                $this->notifyCommercialDirectors(
+                    $travelRequest,
+                    $user->name . ' updated ticket for ' . $travelRequest->destination . ' — it now awaits your approval.',
+                    'warning'
+                );
+            } else {
+                $this->notifyProjectManager(
+                    $travelRequest,
+                    $user->name . ' updated ticket for ' . $travelRequest->destination . ' awaiting your approval.',
+                    'warning'
+                );
+            }
+        }
 
         return redirect()->route('travel-requests.index')->with('success', 'Travel request updated successfully.');
     }
@@ -399,12 +455,24 @@ class TravelRequestController extends Controller
         if (Auth::user()->hasRole('reception')) {
             abort(403);
         }
-        if ($travelRequest->user_id != Auth::id() || ($travelRequest->status !== 'pending_pm' && $travelRequest->status !== 'pending_commercial')) {
-            abort(403, 'Cannot delete this request at this stage.');
+        // Only the user who created the request may delete it.
+        if ($travelRequest->user_id != Auth::id()) {
+            abort(403, 'You can only delete your own requests.');
+        }
+        if (! Auth::user()->can('delete own ticket')) {
+            abort(403, 'You do not have permission to delete requests.');
         }
 
-        if ($travelRequest->status === 'pending_commercial' && !Auth::user()->hasRole('project-manager')) {
-            abort(403, 'Cannot delete this request after PM approval.');
+        // A ticket may only be deleted while it is still in its first approval stage:
+        // - regular users: pending_pm (before the PM approves)
+        // - PM requesters (who skip the PM stage): pending_commercial
+        // - CD-managed project (no PM): pending_commercial IS the first stage
+        $isFirstStage = $travelRequest->status === 'pending_pm'
+            || ($travelRequest->status === 'pending_commercial'
+                && (Auth::user()->hasAnyRole(['project-manager', 'head-office-manager']) || $travelRequest->project?->managerIsCommercialDirector()));
+
+        if (! $isFirstStage) {
+            abort(403, 'You can only delete a ticket that is still pending review (before approval).');
         }
 
         $travelRequest->delete();
@@ -418,10 +486,10 @@ class TravelRequestController extends Controller
             abort(403);
         }
         $user = Auth::user();
-        $pmProjectId = $user->hasRole('project-manager') ? $user->approverProjectId() : null;
+        $pmProjectIds = $user->hasAnyRole(['project-manager', 'head-office-manager']) ? $user->approverProjectIds() : collect();
 
-        // PM approval — only the project's assigned manager (projects.manager_id)
-        if ($user->hasRole('project-manager') && $travelRequest->status === 'pending_pm' && $pmProjectId && (int) $travelRequest->project_id === (int) $pmProjectId) {
+        // PM / Head Office Manager approval — they may approve requests of any project they manage (projects.manager_id)
+        if ($user->hasAnyRole(['project-manager', 'head-office-manager']) && $travelRequest->status === 'pending_pm' && $pmProjectIds->contains((int) $travelRequest->project_id)) {
             $travelRequest->update([
                 'status' => 'pending_commercial',
                 'pm_id' => $user->id,
@@ -504,14 +572,14 @@ class TravelRequestController extends Controller
             abort(403);
         }
         $user = Auth::user();
-        $pmProjectId = $user->hasRole('project-manager') ? $user->approverProjectId() : null;
+        $pmProjectIds = $user->hasAnyRole(['project-manager', 'head-office-manager']) ? $user->approverProjectIds() : collect();
 
         $reason = $request->validate([
             'rejection_reason' => 'required|string|max:1000',
         ])['rejection_reason'];
 
-        // PM Rejection
-        if ($user->hasRole('project-manager') && $travelRequest->status === 'pending_pm' && $pmProjectId && (int) $travelRequest->project_id === (int) $pmProjectId) {
+        // PM Rejection — the PM / Head Office Manager may reject requests of any project they manage
+        if ($user->hasAnyRole(['project-manager', 'head-office-manager']) && $travelRequest->status === 'pending_pm' && $pmProjectIds->contains((int) $travelRequest->project_id)) {
             $travelRequest->update([
                 'status' => 'rejected',
                 'pm_id' => $user->id,
@@ -555,5 +623,50 @@ class TravelRequestController extends Controller
         }
 
         abort(403, 'Unauthorized action or invalid status.');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function validateTravelRequest(Request $request, bool $includeProject = true): array
+    {
+        $rules = [
+            'destination' => ['required', 'string', 'max:255', Rule::exists('cities', 'name')->where('is_active', true)],
+            'origin' => ['required', 'string', 'max:255', Rule::exists('cities', 'name')->where('is_active', true)],
+            'passenger_count' => 'required|integer|min:1|max:50',
+            'flight_type' => 'required|in:national,international',
+            'travel_date' => 'required|date',
+            'return_date' => 'nullable|date|after_or_equal:travel_date',
+            'purpose' => 'required|string',
+            'remarks' => 'nullable|string',
+        ];
+
+        if ($includeProject) {
+            $rules['project_id'] = 'required|exists:projects,id';
+        }
+
+        $validated = $request->validate($rules);
+
+        $passengerCount = (int) $validated['passenger_count'];
+        $additionalCount = max(0, $passengerCount - 1);
+
+        if ($additionalCount > 0) {
+            $request->validate([
+                'additional_passengers' => ['required', 'array', 'size:'.$additionalCount],
+                'additional_passengers.*' => ['required', 'string', 'max:255'],
+            ], [
+                'additional_passengers.required' => 'Please enter the full name for each additional passenger.',
+                'additional_passengers.size' => 'Please enter exactly '.$additionalCount.' additional passenger name(s).',
+                'additional_passengers.*.required' => 'Each additional passenger must have a full name (including grandfather).',
+            ]);
+
+            $validated['additional_passengers'] = array_values(
+                array_map('trim', $request->input('additional_passengers', []))
+            );
+        } else {
+            $validated['additional_passengers'] = null;
+        }
+
+        return $validated;
     }
 }

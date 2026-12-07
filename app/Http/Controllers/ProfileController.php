@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Redirect;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class ProfileController extends Controller
@@ -26,15 +28,62 @@ class ProfileController extends Controller
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        $request->user()->fill($request->validated());
+        $user = $request->user();
+        $validated = $request->validated();
 
-        if ($request->user()->isDirty('email')) {
-            $request->user()->email_verified_at = null;
+        // The uploaded file is not a column — it is handled separately below.
+        unset($validated['avatar']);
+
+        // Profile picture upload
+        if ($request->hasFile('avatar')) {
+            $this->deleteAvatarFile($user);
+
+            $validated['avatar_path'] = $request->file('avatar')->store('avatars', 'public');
         }
 
-        $request->user()->save();
+        $user->fill($validated);
+
+        if ($user->isDirty('email')) {
+            $user->email_verified_at = null;
+        }
+
+        $user->save();
 
         return Redirect::route('profile.edit')->with('status', 'profile-updated');
+    }
+
+    /**
+     * Remove the user's profile picture.
+     */
+    public function removeAvatar(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+
+        $this->deleteAvatarFile($user);
+
+        if ($user->avatar_path !== null) {
+            $user->forceFill(['avatar_path' => null])->save();
+        }
+
+        return Redirect::route('profile.edit')->with('status', 'avatar-removed');
+    }
+
+    /**
+     * Delete the stored avatar file (if any) without failing when it is already gone.
+     */
+    private function deleteAvatarFile(User $user): void
+    {
+        $path = $user->avatarDiskPath();
+
+        if ($path === null) {
+            return;
+        }
+
+        try {
+            Storage::disk('public')->delete($path);
+        } catch (\Throwable) {
+            // A unreadable/locked file must never block the profile update.
+        }
     }
 
     /**
@@ -49,6 +98,8 @@ class ProfileController extends Controller
         $user = $request->user();
 
         Auth::logout();
+
+        $this->deleteAvatarFile($user);
 
         $user->delete();
 

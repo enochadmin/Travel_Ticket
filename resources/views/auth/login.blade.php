@@ -1,92 +1,141 @@
-<x-guest-layout>
+<x-auth-layout>
+    <div class="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 via-white to-sky-50 px-4 py-8 sm:py-12">
+        <div class="w-full max-w-md sm:max-w-lg">
 
-    <div class="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-50 via-white to-sky-50/40 px-4 sm:px-2 lg:px-2">
-        <div class="w-full max-w-md">
-
-            <!-- Logo / Brand -->
-            <div class="text-center mb-10">
-                <div class="flex justify-center items-center gap-3 mb-4">
-                    <img src="{{ asset('images/eec-logo.png') }}" alt="EEC Logo" class="h-10 w-auto">
-                    <div class="flex flex-col items-start leading-tight">
-                        <span class="font-semibold text-2xl tracking-tighter text-gray-900">EEC</span>
-                        <span class="text-sky-600 font-medium text-lg">TRAVEL</span>
-                    </div>
+            <div class="text-center mb-8 sm:mb-10">
+                <div class="flex justify-center items-center mb-5 sm:mb-6">
+                    <img
+                        src="{{ asset('images/eec-logo.png') }}"
+                        alt="EEC Travel Logo"
+                        class="h-16 sm:h-20 w-auto max-w-[180px] sm:max-w-[220px] object-contain drop-shadow-md"
+                    >
                 </div>
-                <h2 class="text-2xl font-bold text-gray-900 tracking-tight">
-                    Sign in to your account
-                </h2>
-                <p class="mt-2 text-sm text-gray-600">
-                    Access your travel requests and approvals
+
+                <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 mb-2">
+                    Ethiopian Engineering Corporation
+                </h1>
+                <p class="text-slate-600 text-base sm:text-lg font-light">
+                    Travel Requests & Approvals
                 </p>
             </div>
 
-            <!-- Session Status -->
             <x-auth-session-status class="mb-6 text-center text-emerald-600 text-sm font-medium" :status="session('status')" />
 
-            <form method="POST" action="{{ route('login') }}" class="space-y-6 bg-white/80 backdrop-blur-sm p-8 rounded-2xl shadow-xl border border-gray-200/70">
-                @csrf
+            <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+                <div class="px-6 sm:px-10 pt-8 sm:pt-10 pb-10 sm:pb-12">
+                    <form method="POST" action="{{ route('login') }}" class="space-y-6 sm:space-y-7">
+                        @csrf
 
-                <!-- Email Address -->
-                <div>
-                    <x-input-label for="email" :value="__('Email')" class="text-gray-700" />
-                    <x-text-input
-                        id="email"
-                        class="block mt-2 w-full bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-sky-500 focus:ring-sky-500/30 rounded-xl shadow-sm transition-all"
-                        type="email"
-                        name="email"
-                        :value="old('email')"
-                        required
-                        autofocus
-                        autocomplete="username"
-                    />
-                    <x-input-error :messages="$errors->get('email')" class="mt-2 text-red-600 text-sm" />
+                        <div>
+                            <x-input-label for="email" :value="__('Email address')" class="text-slate-700 font-semibold text-base" />
+                            <x-text-input
+                                id="email"
+                                class="block mt-3 w-full bg-white border-slate-300 text-slate-900 placeholder-slate-400 focus:border-sky-500 focus:ring-sky-500 rounded-2xl py-3.5 sm:py-4 px-5 text-base shadow-sm transition-all duration-200"
+                                type="email"
+                                name="email"
+                                :value="old('email')"
+                                required
+                                autofocus
+                                autocomplete="username"
+                            />
+                            <x-input-error :messages="$errors->get('email')" class="mt-2 text-red-600 text-sm" />
+                        </div>
+
+                        <div>
+                            <x-input-label for="password" :value="__('Password')" class="text-slate-700 font-semibold text-base" />
+                            <div class="mt-3 flex items-stretch gap-2 sm:gap-3">
+                                <x-text-input
+                                    id="password"
+                                    class="block w-full min-w-0 bg-white border-slate-300 text-slate-900 placeholder-slate-400 focus:border-sky-500 focus:ring-sky-500 rounded-2xl py-3.5 sm:py-4 px-5 text-base shadow-sm transition-all duration-200"
+                                    type="password"
+                                    name="password"
+                                    required
+                                    autocomplete="current-password"
+                                />
+                                <button type="button" id="toggle-password"
+                                    class="flex-shrink-0 inline-flex items-center justify-center px-3.5 sm:px-4 rounded-2xl border border-slate-300 bg-white text-slate-400 hover:text-sky-600 hover:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-500/40 transition"
+                                    aria-label="Show password"
+                                    title="Show password">
+                                    <svg id="eye-icon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                    </svg>
+                                    <svg id="eye-off-icon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+                                    </svg>
+                                </button>
+                            </div>
+                            <x-input-error :messages="$errors->get('password')" class="mt-2 text-red-600 text-sm" />
+                        </div>
+
+                        <div class="flex items-center justify-between gap-3">
+                            <label for="remember_me" class="flex items-center cursor-pointer group">
+                                <input
+                                    id="remember_me"
+                                    type="checkbox"
+                                    class="w-5 h-5 rounded border-slate-300 text-sky-600 focus:ring-sky-500 transition-colors"
+                                    name="remember"
+                                >
+                                <span class="ml-3 text-sm sm:text-base text-slate-600 group-hover:text-slate-700 transition-colors">
+                                    {{ __('Remember me') }}
+                                </span>
+                            </label>
+
+                            @if (Route::has('password.request'))
+                                <a href="{{ route('password.request') }}"
+                                   class="text-sm sm:text-base font-medium text-sky-600 hover:text-sky-700 transition-colors">
+                                    {{ __('Forgot password?') }}
+                                </a>
+                            @endif
+                        </div>
+
+                        <div>
+                            <x-primary-button class="w-full py-4 text-base sm:text-lg font-bold rounded-2xl bg-gradient-to-r from-sky-600 to-sky-500 hover:from-sky-500 hover:to-sky-400 shadow-lg shadow-sky-500/25 hover:shadow-xl hover:shadow-sky-500/30 active:scale-[0.985] transition-all duration-200">
+                                {{ __('Sign in') }}
+                            </x-primary-button>
+                        </div>
+                    </form>
+
+                    <script>
+                        (function () {
+                            const toggle = document.getElementById('toggle-password');
+                            const input = document.getElementById('password');
+                            const eye = document.getElementById('eye-icon');
+                            const eyeOff = document.getElementById('eye-off-icon');
+
+                            if (!toggle || !input) {
+                                return;
+                            }
+
+                            toggle.addEventListener('click', () => {
+                                const show = input.type === 'password';
+                                input.type = show ? 'text' : 'password';
+                                eye.classList.toggle('hidden', show);
+                                eyeOff.classList.toggle('hidden', !show);
+                                toggle.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+                                toggle.setAttribute('title', show ? 'Hide password' : 'Show password');
+                                input.focus();
+                            });
+                        })();
+                    </script>
                 </div>
 
-                <!-- Password -->
-                <div>
-                    <x-input-label for="password" :value="__('Password')" class="text-gray-700" />
-                    <x-text-input
-                        id="password"
-                        class="block mt-2 w-full bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-sky-500 focus:ring-sky-500/30 rounded-xl shadow-sm transition-all"
-                        type="password"
-                        name="password"
-                        required
-                        autocomplete="current-password"
-                    />
-                    <x-input-error :messages="$errors->get('password')" class="mt-2 text-red-600 text-sm" />
-                </div>
-
-                <!-- Remember Me + Forgot Password -->
-                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                    <label for="remember_me" class="inline-flex items-center">
-                        <input
-                            id="remember_me"
-                            type="checkbox"
-                            class="rounded border-gray-300 text-sky-600 focus:ring-sky-500/30"
-                            name="remember"
-                        >
-                        <span class="ms-2 text-sm text-gray-600">{{ __('Remember me') }}</span>
-                    </label>
-
-                    @if (Route::has('password.request'))
-                        <a class="text-sm text-sky-600 hover:text-sky-800 font-medium transition-colors"
-                           href="{{ route('password.request') }}">
-                            {{ __('Forgot your password?') }}
+                <div class="bg-slate-50 border-t border-slate-200 px-6 sm:px-10 py-4 sm:py-5 text-center space-y-2">
+                    <p class="text-sm text-slate-600 font-medium">
+                        Secure access for EEC team members
+                    </p>
+                    <p class="text-sm text-slate-500">
+                        Need an account?
+                        <a href="{{ route('register') }}" class="font-semibold text-sky-600 hover:text-sky-700">
+                            Request access
                         </a>
-                    @endif
+                    </p>
                 </div>
+            </div>
 
-                <!-- Submit Button -->
-                <div>
-                    <x-primary-button class="w-full justify-center bg-gradient-to-r from-sky-600 to-sky-500 hover:from-sky-500 hover:to-sky-400 text-white font-semibold py-3 rounded-xl shadow-lg shadow-sky-500/20 hover:shadow-sky-600/30 transition-all duration-200">
-                        {{ __('Log in') }}
-                    </x-primary-button>
-                </div>
-            </form>
-
-            <!-- Registration disabled for self-service -->
-
+            <div class="mt-8 text-center text-sm text-slate-500">
+                © {{ date('Y') }} EEC Travel • All Rights Reserved
+            </div>
         </div>
     </div>
-
-</x-guest-layout>
+</x-auth-layout>
