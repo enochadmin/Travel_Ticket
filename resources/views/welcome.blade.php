@@ -27,10 +27,14 @@
             --border-subtle: rgba(148, 163, 184, 0.16);
             --border-strong: rgba(34, 193, 214, 0.35);
 
-            --stage-bg: radial-gradient(circle at 50% 45%, rgba(13, 151, 161, 0.16) 0%, rgba(7, 20, 28, 0.92) 68%, rgba(6, 11, 16, 0.98) 100%);
-            --stage-border: rgba(34, 193, 214, 0.24);
-            --stage-grid-opacity: 0.16;
-            --stage-shadow: 0 32px 72px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+            --stage-bg: radial-gradient(circle at 50% 45%, rgba(34, 193, 214, 0.22) 0%, #05161f 58%, #020b10 100%);
+            --stage-border: rgba(34, 193, 214, 0.28);
+            --stage-grid-opacity: 0.14;
+            --stage-shadow: 0 32px 72px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(34, 193, 214, 0.14);
+
+            --eec-word-stop-1: #f0fdff;
+            --eec-word-stop-2: #a5f3fc;
+            --eec-word-stop-3: #22c1d6;
         }
 
         body {
@@ -55,17 +59,18 @@
             --stage-border: rgba(13, 151, 161, 0.26);
             --stage-grid-opacity: 0.2;
             --stage-shadow: 0 24px 60px rgba(8, 76, 87, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+
+            --eec-word-stop-1: #0b6270;
+            --eec-word-stop-2: #084c57;
+            --eec-word-stop-3: #053841;
         }
 
         /* ============ Hero & Navigation ============ */
         .hero-bg {
             position: relative;
             background:
-                radial-gradient(ellipse 80% 60% at 75% 40%, rgba(14, 165, 233, 0.12), transparent 65%),
-                linear-gradient(180deg, rgba(6, 11, 16, 0.80) 0%, rgba(6, 11, 16, 0.90) 65%, var(--bg-page) 100%),
-                url('{{ asset('images/landing-bg.jpg') }}');
-            background-size: cover;
-            background-position: center;
+                radial-gradient(ellipse 80% 55% at 50% 35%, rgba(0, 168, 198, 0.14), transparent 65%),
+                linear-gradient(180deg, #030a0f 0%, #06131c 65%, var(--bg-page) 100%);
         }
 
         .light-mode .hero-bg {
@@ -138,24 +143,47 @@
             transform: translateY(0);
         }
 
-        /* ============ Theme Toggle ============ */
-        .theme-toggle {
-            width: 36px;
-            height: 36px;
-            border-radius: 9999px;
-            border: 1px solid var(--border-subtle);
-            background: rgba(255, 255, 255, 0.06);
+        /* ============ Theme Toggle (Integrated into 3D Stage) ============ */
+        .stage-theme-pill {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            z-index: 20;
             display: inline-flex;
             align-items: center;
-            justify-content: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 9999px;
+            border: 1px solid rgba(34, 193, 214, 0.32);
+            background: rgba(5, 22, 31, 0.72);
+            color: #cffafe;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            backdrop-filter: blur(10px);
+            cursor: pointer;
             transition: all 0.2s ease;
         }
 
-        .theme-toggle:hover { border-color: var(--border-strong); }
-        .theme-toggle svg { width: 18px; height: 18px; }
-        .theme-toggle .sun { display: none; }
-        .light-mode .theme-toggle .sun { display: block; }
-        .light-mode .theme-toggle .moon { display: none; }
+        .stage-theme-pill:hover {
+            border-color: #22c1d6;
+            transform: translateY(-1px);
+        }
+
+        .light-mode .stage-theme-pill {
+            background: rgba(255, 255, 255, 0.86);
+            border-color: rgba(8, 76, 87, 0.22);
+            color: #084c57;
+            box-shadow: 0 4px 14px rgba(8, 76, 87, 0.08);
+        }
+
+        .stage-theme-pill svg { width: 15px; height: 15px; }
+        .stage-theme-pill .sun,
+        .stage-theme-pill .label-light { display: none; }
+        .light-mode .stage-theme-pill .sun,
+        .light-mode .stage-theme-pill .label-light { display: inline; }
+        .light-mode .stage-theme-pill .moon,
+        .light-mode .stage-theme-pill .label-dark { display: none; }
 
         /* ============ Interactive Workflow Rail ============ */
         .workflow-step {
@@ -547,60 +575,68 @@
 
 <!-- NAVBAR -->
 <nav id="navbar" class="fixed w-full z-50 nav-blur transition-all shadow-lg shadow-black/20">
-    <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
-        <a href="/" class="flex items-center gap-3">
-            <img src="{{ asset('images/eec-logo.png') }}" alt="EEC Logo" class="h-9">
-            <span class="font-extrabold text-xl tracking-tight">EEC Travel</span>
+    <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center gap-4">
+        <a href="/" class="flex items-center gap-3 min-w-0">
+            <img src="{{ asset('images/eec-logo.png') }}" alt="EEC Logo" class="h-9 flex-shrink-0">
+            <span class="font-extrabold text-base sm:text-xl tracking-tight truncate">Ethiopian Engineering Corporation</span>
         </a>
 
-        <!-- Desktop -->
-        <div class="hidden md:flex gap-6 items-center text-sm font-bold tracking-wide">
-            <a href="#how" class="px-3 py-2 rounded-lg text-main hover:text-cyan-400 transition-colors">How it works</a>
-
+        <!-- Desktop Auth Actions (Bold & Focused) -->
+        <div class="hidden md:flex gap-3 items-center text-sm font-bold tracking-wide flex-shrink-0">
             @auth
-                <a href="/dashboard" class="bg-sky-500 hover:bg-sky-400 text-white px-6 py-2.5 rounded-xl font-bold shadow-md shadow-sky-500/25 transition-all">Dashboard</a>
+                <a href="/dashboard"
+                   class="inline-flex items-center justify-center text-white rounded-xl font-bold shadow-lg shadow-cyan-500/20 transition-all hover:opacity-95"
+                   style="padding: 0.65rem 1.5rem; background: linear-gradient(135deg, #084c57 0%, #00a8c6 100%);">
+                    Dashboard
+                </a>
             @else
-                <a href="/login" class="px-4 py-2 rounded-xl border font-bold hover:border-cyan-400 hover:text-cyan-400 transition-colors" style="border-color: var(--border-subtle);">Login</a>
-                <a href="/register" id="navRegister" class="relative overflow-hidden bg-sky-500 hover:bg-sky-400 text-white px-6 py-2.5 rounded-xl font-bold shadow-md shadow-sky-500/25 transition-all">Register</a>
+                <a href="/login"
+                   class="inline-flex items-center justify-center rounded-xl border-2 font-bold transition-all hover:border-cyan-400 hover:text-cyan-400"
+                   style="padding: 0.55rem 1.35rem; border-color: var(--border-strong);">
+                    Login
+                </a>
+                <a href="/register" id="navRegister"
+                   class="relative overflow-hidden inline-flex items-center justify-center text-white rounded-xl font-bold shadow-lg shadow-cyan-500/25 transition-all hover:-translate-y-0.5"
+                   style="padding: 0.65rem 1.5rem; background: linear-gradient(135deg, #084c57 0%, #00a8c6 100%);">
+                    Register
+                </a>
             @endauth
         </div>
 
-        <div class="flex items-center gap-3">
-            <!-- Theme Toggle -->
-            <button id="themeToggle" class="theme-toggle" aria-label="Toggle theme">
-                <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path>
-                </svg>
-                <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="4"></circle>
-                    <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
-                </svg>
-            </button>
-            <!-- Mobile -->
-            <button id="navMenuToggle" type="button" onclick="toggleMenu()" class="md:hidden text-2xl font-bold leading-none px-1.5 py-1 rounded-lg border" style="border-color: var(--border-subtle);"
-                aria-label="Open navigation menu" aria-controls="mobileMenu" aria-expanded="false">☰</button>
-        </div>
+        <!-- Mobile Menu Toggle -->
+        <button id="navMenuToggle" type="button" onclick="toggleMenu()" class="md:hidden text-2xl font-bold leading-none px-2 py-1 rounded-lg border flex-shrink-0" style="border-color: var(--border-subtle);"
+            aria-label="Open navigation menu" aria-controls="mobileMenu" aria-expanded="false">☰</button>
     </div>
 
     <!-- Mobile menu -->
-    <div id="mobileMenu" class="hidden flex-col px-6 pb-5 pt-2 md:hidden nav-blur border-t font-bold" style="border-color: var(--border-subtle);">
-        <a href="#how" class="py-2.5 text-soft-theme">How it works</a>
-
+    <div id="mobileMenu" class="hidden flex-col gap-2.5 px-6 pb-5 pt-3 md:hidden nav-blur border-t font-bold" style="border-color: var(--border-subtle);">
         @auth
-            <a href="/dashboard" class="py-2.5 text-sky-400">Dashboard</a>
+            <a href="/dashboard" class="w-full text-center py-2.5 rounded-xl text-white" style="background: linear-gradient(135deg, #084c57 0%, #00a8c6 100%);">Dashboard</a>
         @else
-            <a href="/login" class="py-2.5 text-soft-theme">Login</a>
-            <a href="/register" class="py-2.5 text-sky-400">Register</a>
+            <a href="/login" class="w-full text-center py-2.5 rounded-xl border-2" style="border-color: var(--border-strong);">Login</a>
+            <a href="/register" class="w-full text-center py-2.5 rounded-xl text-white" style="background: linear-gradient(135deg, #084c57 0%, #00a8c6 100%);">Register</a>
         @endauth
     </div>
 </nav>
 
-<!-- HERO: Full-Width Floating 3D EEC Logo -> Actions -> Headline -->
+<!-- HERO: Full-Width Floating 3D EEC Logo -> Actions -->
 <section class="hero-bg min-h-screen flex items-center pt-28 pb-20 px-6">
     <div class="max-w-7xl mx-auto w-full text-center">
 
         <!-- Full-Width Floating 3D EEC Logo Stage -->
         <div id="eec-hero-stage" class="eec-stage-frame w-full">
+            <!-- Integrated Theme Toggle Pill -->
+            <button id="themeToggle" type="button" class="stage-theme-pill" aria-label="Toggle color theme">
+                <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path>
+                </svg>
+                <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="4"></circle>
+                    <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+                </svg>
+                <span class="label-dark">Dark</span>
+                <span class="label-light">Light</span>
+            </button>
             <!-- Blueprint Grid & Radial Aura -->
             <div style="position:absolute; inset:0; pointer-events:none; background: radial-gradient(circle at 50% 48%, rgba(40, 174, 184, 0.16) 0%, rgba(237, 248, 249, 0) 64%);"></div>
             <svg style="position:absolute; inset:0; width:100%; height:100%; opacity:var(--stage-grid-opacity); pointer-events:none;" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -717,13 +753,15 @@
 </section>
 
 <!-- CTA -->
-<section class="py-24 px-6 text-center">
-    <div class="max-w-3xl mx-auto surface-card rounded-3xl px-8 py-14 fade-in">
+<section class="text-center" style="padding: 5.5rem 1.5rem;">
+    <div class="max-w-3xl mx-auto surface-card fade-in" style="padding: 3.5rem 2rem; border-radius: 1.5rem;">
         <h2 class="text-3xl sm:text-4xl font-bold">Start your journey today</h2>
         <p class="text-muted-theme mt-3">Submit, track, and approve travel requests seamlessly across EEC.</p>
 
         <div class="mt-8">
-            <a href="/register" class="inline-block bg-sky-500 hover:bg-sky-400 text-white px-10 py-4 rounded-xl text-lg font-semibold transition-all hover:-translate-y-0.5 shadow-lg shadow-sky-500/20">
+            <a href="/register"
+               class="inline-flex items-center justify-center text-white rounded-xl text-lg font-bold transition-all hover:-translate-y-0.5 shadow-lg shadow-cyan-500/25"
+               style="padding: 1rem 2.5rem; background: linear-gradient(135deg, #084c57 0%, #00a8c6 100%);">
                 Create Account
             </a>
         </div>
@@ -871,7 +909,7 @@
 
         const front = document.createElement('div');
         front.className = 'eec-extrude-layer eec-front-face';
-        front.innerHTML = `<svg style="width:100%;height:auto;" viewBox="0 0 460 200" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="EEC Travel — Ethiopian Engineering Corporation 3D Logo"><defs><linearGradient id="eec-cyan-front" x1="20" y1="24" x2="130" y2="154" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#22c1d6"/><stop offset="55%" stop-color="#00a8c6"/><stop offset="100%" stop-color="#088a9e"/></linearGradient><linearGradient id="eec-word-front" x1="160" y1="30" x2="430" y2="145" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#0b6270"/><stop offset="55%" stop-color="#084c57"/><stop offset="100%" stop-color="#053841"/></linearGradient></defs><rect x="64" y="24" width="22" height="130" rx="4" fill="url(#eec-cyan-front)"/><g class="eec-bar-wave-1"><rect x="64" y="24" width="66" height="20" rx="4.5" fill="url(#eec-cyan-front)" stroke="#6fe3f2" stroke-width="0.75" stroke-opacity="0.7"/></g><g class="eec-bar-wave-2"><rect x="20" y="46" width="66" height="20" rx="4.5" fill="url(#eec-cyan-front)" stroke="#6fe3f2" stroke-width="0.75" stroke-opacity="0.7"/></g><g class="eec-bar-wave-3"><rect x="64" y="68" width="66" height="20" rx="4.5" fill="url(#eec-cyan-front)" stroke="#6fe3f2" stroke-width="0.75" stroke-opacity="0.7"/></g><g class="eec-bar-wave-4"><rect x="20" y="90" width="66" height="20" rx="4.5" fill="url(#eec-cyan-front)" stroke="#6fe3f2" stroke-width="0.75" stroke-opacity="0.7"/></g><g class="eec-bar-wave-5"><rect x="64" y="112" width="66" height="20" rx="4.5" fill="url(#eec-cyan-front)" stroke="#6fe3f2" stroke-width="0.75" stroke-opacity="0.7"/></g><g class="eec-bar-wave-6"><rect x="20" y="134" width="66" height="20" rx="4.5" fill="url(#eec-cyan-front)" stroke="#6fe3f2" stroke-width="0.75" stroke-opacity="0.7"/></g><text x="158" y="136" fill="url(#eec-word-front)" font-family="'Instrument Sans', system-ui, sans-serif" font-weight="800" font-size="132" letter-spacing="-4">EEC</text><text x="164" y="176" fill="url(#eec-cyan-front)" font-family="'Instrument Sans', system-ui, sans-serif" font-weight="700" font-size="34" letter-spacing="6">Travel</text></svg><div class="eec-sheen-bar"></div>`;
+        front.innerHTML = `<svg style="width:100%;height:auto;" viewBox="0 0 460 200" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="EEC Travel — Ethiopian Engineering Corporation 3D Logo"><defs><linearGradient id="eec-cyan-front" x1="20" y1="24" x2="130" y2="154" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#22c1d6"/><stop offset="55%" stop-color="#00a8c6"/><stop offset="100%" stop-color="#088a9e"/></linearGradient><linearGradient id="eec-word-front" x1="160" y1="30" x2="430" y2="145" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="var(--eec-word-stop-1)"/><stop offset="55%" stop-color="var(--eec-word-stop-2)"/><stop offset="100%" stop-color="var(--eec-word-stop-3)"/></linearGradient></defs><rect x="64" y="24" width="22" height="130" rx="4" fill="url(#eec-cyan-front)"/><g class="eec-bar-wave-1"><rect x="64" y="24" width="66" height="20" rx="4.5" fill="url(#eec-cyan-front)" stroke="#6fe3f2" stroke-width="0.75" stroke-opacity="0.7"/></g><g class="eec-bar-wave-2"><rect x="20" y="46" width="66" height="20" rx="4.5" fill="url(#eec-cyan-front)" stroke="#6fe3f2" stroke-width="0.75" stroke-opacity="0.7"/></g><g class="eec-bar-wave-3"><rect x="64" y="68" width="66" height="20" rx="4.5" fill="url(#eec-cyan-front)" stroke="#6fe3f2" stroke-width="0.75" stroke-opacity="0.7"/></g><g class="eec-bar-wave-4"><rect x="20" y="90" width="66" height="20" rx="4.5" fill="url(#eec-cyan-front)" stroke="#6fe3f2" stroke-width="0.75" stroke-opacity="0.7"/></g><g class="eec-bar-wave-5"><rect x="64" y="112" width="66" height="20" rx="4.5" fill="url(#eec-cyan-front)" stroke="#6fe3f2" stroke-width="0.75" stroke-opacity="0.7"/></g><g class="eec-bar-wave-6"><rect x="20" y="134" width="66" height="20" rx="4.5" fill="url(#eec-cyan-front)" stroke="#6fe3f2" stroke-width="0.75" stroke-opacity="0.7"/></g><text x="158" y="136" fill="url(#eec-word-front)" font-family="'Instrument Sans', system-ui, sans-serif" font-weight="800" font-size="132" letter-spacing="-4">EEC</text><text x="164" y="176" fill="url(#eec-cyan-front)" font-family="'Instrument Sans', system-ui, sans-serif" font-weight="700" font-size="34" letter-spacing="6">Travel</text></svg><div class="eec-sheen-bar"></div>`;
         stack.appendChild(front);
 
         stage.addEventListener('mousemove', (e) => {
