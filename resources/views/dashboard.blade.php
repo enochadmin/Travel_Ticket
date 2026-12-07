@@ -5,30 +5,30 @@
     @hasrole('admin')
     <div class="space-y-8">
 
-        {{-- Stat Cards --}}
+        {{-- Stat Cards (clickable, unified EEC palette) --}}
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             @php
                 $adminCards = [
-                    ['label' => 'Total Users', 'value' => $totalUsers, 'from' => '#3b82f6', 'to' => '#60a5fa', 'icon' => 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z'],
-                    ['label' => 'Total Projects', 'value' => $totalProjects, 'from' => '#8b5cf6', 'to' => '#a78bfa', 'icon' => 'M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 002-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10'],
-                    ['label' => 'Active Projects', 'value' => $activeProjects, 'from' => '#10b981', 'to' => '#34d399', 'icon' => 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z'],
-                    ['label' => 'Unassigned Users', 'value' => $unassignedUsers, 'from' => '#ef4444', 'to' => '#f87171', 'icon' => 'M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636'],
+                    ['label' => 'Total Users', 'value' => $totalUsers, 'href' => route('users.index'), 'icon' => 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z'],
+                    ['label' => 'Total Projects', 'value' => $totalProjects, 'href' => route('projects.index'), 'icon' => 'M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 002-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10'],
+                    ['label' => 'Active Projects', 'value' => $activeProjects, 'href' => route('projects.index', ['status' => 'active']), 'icon' => 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z'],
+                    ['label' => 'Unassigned Users', 'value' => $unassignedUsers, 'href' => route('users.index', ['unassigned' => 1]), 'icon' => 'M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636'],
                 ];
             @endphp
             @foreach($adminCards as $card)
-                <div class="bg-white rounded-2xl shadow-sm p-5 flex items-center justify-between border border-gray-100">
+                <a href="{{ $card['href'] }}"
+                   class="group bg-white dark:bg-slate-900 rounded-2xl shadow-sm p-5 flex items-center justify-between border border-slate-200 dark:border-slate-700 hover:border-[#00a8c6] dark:hover:border-cyan-500 hover:shadow-md transition-all duration-200 cursor-pointer">
                     <div>
-                        <p class="text-xs text-gray-500 font-bold uppercase tracking-wider mb-1">{{ $card['label'] }}</p>
-                        <p class="text-3xl font-extrabold text-gray-800">{{ $card['value'] }}</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider mb-1 group-hover:text-[#084c57] dark:group-hover:text-cyan-300 transition-colors">{{ $card['label'] }}</p>
+                        <p class="text-3xl font-extrabold text-slate-800 dark:text-slate-100 tabular-nums">{{ $card['value'] }}</p>
                     </div>
-                    <div class="w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0 shadow-sm"
-                        style="background: linear-gradient(135deg,{{ $card['from'] }},{{ $card['to'] }})">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7 text-white" fill="none" viewBox="0 0 24 24"
+                    <div class="w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 bg-cyan-50 text-[#084c57] dark:bg-cyan-950/50 dark:text-cyan-300 border border-cyan-100 dark:border-cyan-900/60 group-hover:bg-[#084c57] group-hover:text-white dark:group-hover:bg-cyan-500 dark:group-hover:text-slate-950 transition-colors">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24"
                             stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $card['icon'] }}" />
                         </svg>
                     </div>
-                </div>
+                </a>
             @endforeach
         </div>
 
@@ -70,15 +70,15 @@
         </div>
 
         {{-- Latest Users Feed --}}
-        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden mt-6">
-            <div class="px-6 py-5 border-b border-gray-100 flex items-center justify-between">
-                <h2 class="text-lg font-bold text-gray-800">Recently Registered Users</h2>
+        <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden mt-6">
+            <div class="px-6 py-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                <h2 class="text-lg font-bold text-slate-800 dark:text-slate-100">Recently Registered Users</h2>
                 <a href="{{ route('users.index') }}"
-                    class="text-xs font-semibold text-indigo-600 hover:text-indigo-800">Manage all users →</a>
+                    class="text-xs font-semibold text-[#00a8c6] hover:text-[#084c57] dark:text-cyan-400 dark:hover:text-cyan-300">Manage all users →</a>
             </div>
             <div class="overflow-x-auto">
                 <table class="min-w-full text-sm">
-                    <thead class="bg-gray-50 text-gray-500 uppercase text-xs font-semibold">
+                    <thead class="bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 uppercase text-xs font-semibold">
                         <tr>
                             <th class="px-6 py-3 text-left">Name</th>
                             <th class="px-6 py-3 text-left">Role</th>
@@ -86,33 +86,33 @@
                             <th class="px-6 py-3 text-right">Joined</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-gray-50">
+                    <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                         @forelse($latestUsers as $u)
-                            <tr class="hover:bg-gray-50 transition">
+                            <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition">
                                 <td class="px-6 py-4">
-                                    <p class="font-bold text-gray-800">{{ $u->name }}</p>
-                                    <p class="text-xs text-gray-500">{{ $u->email }}</p>
+                                    <p class="font-bold text-slate-800 dark:text-slate-100">{{ $u->name }}</p>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400">{{ $u->email }}</p>
                                 </td>
                                 <td class="px-6 py-4">
                                     <span
-                                        class="bg-indigo-50 border border-indigo-100 text-indigo-700 px-2.5 py-1 rounded-md text-xs font-bold uppercase tracking-wider">
+                                        class="bg-cyan-50 border border-cyan-200 text-[#084c57] dark:bg-cyan-950/40 dark:border-cyan-800 dark:text-cyan-300 px-2.5 py-1 rounded-md text-xs font-bold uppercase tracking-wider">
                                         {{ $u->roles->first()?->name ?? 'None' }}
                                     </span>
                                 </td>
                                 <td class="px-6 py-4">
                                     @if($u->project)
-                                        <span class="text-gray-700 font-medium">{{ $u->project->name }}</span>
+                                        <span class="text-slate-700 dark:text-slate-300 font-medium">{{ $u->project->name }}</span>
                                     @else
-                                        <span class="text-red-500 italic text-xs">Unassigned</span>
+                                        <span class="text-rose-500 italic text-xs">Unassigned</span>
                                     @endif
                                 </td>
-                                <td class="px-6 py-4 text-right text-gray-500 text-xs">
+                                <td class="px-6 py-4 text-right text-slate-500 dark:text-slate-400 text-xs">
                                     {{ $u->created_at->diffForHumans() }}
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="4" class="px-6 py-8 text-center text-gray-400">No users found.</td>
+                                <td colspan="4" class="px-6 py-8 text-center text-slate-400">No users found.</td>
                             </tr>
                         @endforelse
                     </tbody>
@@ -164,7 +164,7 @@
                         labels: {!! json_encode($roleChartLabels) !!},
                         datasets: [{
                             data: {!! json_encode($roleChartData) !!},
-                            backgroundColor: ['#6366f1', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#64748b'],
+                            backgroundColor: ['#053841', '#084c57', '#0b6270', '#00a8c6', '#22c1d6', '#6fe3f2', '#94a3b8'],
                             borderWidth: 2, borderColor: t.border
                         }]
                     },
@@ -196,10 +196,10 @@
             };
 
             const disciplineColors = {
-                'Infrastructure': '#6366f1',
-                'Water': '#0891b2',
-                'Building': '#d97706',
-                'Head-Office': '#7c3aed'
+                'Infrastructure': '#084c57',
+                'Water': '#00a8c6',
+                'Building': '#22c1d6',
+                'Head-Office': '#0b6270'
             };
 
             // 2. Projects by Discipline — horizontal bars, one color per discipline
@@ -237,9 +237,9 @@
             if(statusCtx) {
                 const statusLabels = {!! json_encode($statusChartLabels) !!};
                 const statusColorMap = {
-                    'Active': '#10b981',
+                    'Active': '#00a8c6',
                     'On-Hold': '#f59e0b',
-                    'Completed': '#3b82f6',
+                    'Completed': '#084c57',
                     'Cancelled': '#ef4444'
                 };
                 const statusChart = new Chart(statusCtx.getContext('2d'), {
@@ -290,7 +290,7 @@
                         datasets: [{
                             label: 'Assigned Users',
                             data: {!! json_encode($projectUsersChartData) !!},
-                            backgroundColor: '#8b5cf6',
+                            backgroundColor: '#00a8c6',
                             borderRadius: 6
                         }]
                     },
@@ -673,75 +673,82 @@
 
     {{-- ============= COMMERCIAL DIRECTOR DASHBOARD ============= --}}
     @hasrole('commercial-director')
-    <div class="space-y-8">
+    <div class="space-y-6">
         {{-- Header --}}
-        <div class="overflow-hidden rounded-2xl border border-gray-100 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-sm">
-            <div class="px-6 py-6 sm:px-8" style="background:linear-gradient(135deg,#0284c7 0%,#0ea5e9 55%,#06b6d4 100%);">
-                <p class="text-xs font-semibold uppercase tracking-[0.2em] text-blue-200">Dashboard</p>
+        <div class="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-sm">
+            <div class="px-6 py-6 sm:px-8" style="background:linear-gradient(135deg,#053841 0%,#084c57 55%,#00a8c6 100%);">
+                <p class="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-200">Dashboard</p>
                 <h2 class="mt-2 text-2xl font-bold text-white sm:text-3xl">{{ $dashboardTitle }}</h2>
-                <p class="mt-2 text-sm text-blue-100 max-w-2xl">{{ $dashboardSubtitle }}</p>
+                <p class="mt-2 text-sm text-cyan-100 max-w-2xl">{{ $dashboardSubtitle }}</p>
             </div>
         </div>
 
-        {{-- KPI Cards --}}
+        {{-- KPI Cards (unified neutral cards with subtle status dots) --}}
         <div class="grid gap-4 sm:grid-cols-4">
-            <a href="{{ route('travel-requests.index', ['status' => 'approved']) }}" 
-               class="group rounded-2xl border border-green-200 bg-green-50 dark:bg-green-950/30 dark:border-green-900 p-6 hover:shadow-lg hover:border-green-300 transition-all duration-200 cursor-pointer">
-                <p class="text-xs font-semibold uppercase tracking-wider text-green-700 dark:text-green-400 group-hover:text-green-800 dark:group-hover:text-green-300">Approved</p>
-                <p class="mt-3 text-4xl font-bold text-green-800 dark:text-green-300">{{ $approved }}</p>
+            <a href="{{ route('travel-requests.index', ['status' => 'approved']) }}"
+               class="group rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 shadow-sm hover:border-[#00a8c6] dark:hover:border-cyan-500 hover:shadow-md transition-all duration-200">
+                <div class="flex items-center justify-between">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Approved</p>
+                    <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
+                </div>
+                <p class="mt-3 text-3xl font-extrabold text-slate-800 dark:text-slate-100 tabular-nums">{{ $approved }}</p>
             </a>
             <a href="{{ route('travel-requests.index', ['status' => 'pending_commercial']) }}"
-               class="group relative overflow-hidden rounded-2xl border-2 border-amber-300 bg-amber-50 dark:bg-amber-950/40 dark:border-amber-700 p-6 hover:shadow-lg hover:border-amber-400 transition-all duration-200 cursor-pointer">
-                <div class="flex items-start justify-between gap-3">
-                    <p class="text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400 group-hover:text-amber-800 dark:group-hover:text-amber-300">Pending</p>
+               class="group rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 shadow-sm hover:border-[#00a8c6] dark:hover:border-cyan-500 hover:shadow-md transition-all duration-200">
+                <div class="flex items-center justify-between gap-2">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Pending</p>
                     @if($pending > 0)
-                        <span class="inline-flex items-center gap-1 rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
-                            <span class="h-1.5 w-1.5 rounded-full bg-white animate-pulse"></span>
-                            Needs action
+                        <span class="inline-flex items-center gap-1 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide">
+                            <span class="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                            Action
                         </span>
+                    @else
+                        <span class="h-2 w-2 rounded-full bg-slate-300 dark:bg-slate-600"></span>
                     @endif
                 </div>
-                <p class="mt-3 text-4xl font-bold text-amber-800 dark:text-amber-300">{{ $pending }}</p>
-                <p class="mt-1 text-xs font-semibold text-amber-700/80 dark:text-amber-400">
+                <p class="mt-3 text-3xl font-extrabold text-slate-800 dark:text-slate-100 tabular-nums">{{ $pending }}</p>
+                <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
                     @if($pending > 0){{ $pending }} waiting for your approval @else Nothing waiting on you @endif
                 </p>
             </a>
-            <a href="{{ route('travel-requests.index', ['status' => 'rejected']) }}" 
-               class="group rounded-2xl border border-red-200 bg-red-50 dark:bg-red-950/30 dark:border-red-900 p-6 hover:shadow-lg hover:border-red-300 transition-all duration-200 cursor-pointer">
-                <p class="text-xs font-semibold uppercase tracking-wider text-red-700 dark:text-red-400 group-hover:text-red-800 dark:group-hover:text-red-300">Rejected</p>
-                <p class="mt-3 text-4xl font-bold text-red-800 dark:text-red-300">{{ $rejected }}</p>
+            <a href="{{ route('travel-requests.index', ['status' => 'rejected']) }}"
+               class="group rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 shadow-sm hover:border-[#00a8c6] dark:hover:border-cyan-500 hover:shadow-md transition-all duration-200">
+                <div class="flex items-center justify-between">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Rejected</p>
+                    <span class="h-2 w-2 rounded-full bg-rose-500"></span>
+                </div>
+                <p class="mt-3 text-3xl font-extrabold text-slate-800 dark:text-slate-100 tabular-nums">{{ $rejected }}</p>
             </a>
-            <a href="{{ route('travel-requests.index', ['view' => 'all']) }}" 
-               class="group rounded-2xl border border-indigo-200 bg-indigo-50 dark:bg-indigo-950/30 dark:border-indigo-900 p-6 hover:shadow-lg hover:border-indigo-300 transition-all duration-200 cursor-pointer">
-                <p class="text-xs font-semibold uppercase tracking-wider text-indigo-700 dark:text-indigo-400 group-hover:text-indigo-800 dark:group-hover:text-indigo-300">Total</p>
-                <p class="mt-3 text-4xl font-bold text-indigo-800 dark:text-indigo-300">{{ $totalRequests }}</p>
+            <a href="{{ route('travel-requests.index', ['view' => 'all']) }}"
+               class="group rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 shadow-sm hover:border-[#00a8c6] dark:hover:border-cyan-500 hover:shadow-md transition-all duration-200">
+                <div class="flex items-center justify-between">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total</p>
+                    <span class="h-2 w-2 rounded-full bg-[#00a8c6]"></span>
+                </div>
+                <p class="mt-3 text-3xl font-extrabold text-slate-800 dark:text-slate-100 tabular-nums">{{ $totalRequests }}</p>
             </a>
         </div>
 
-        {{-- ===== PENDING APPROVALS — click the button to break the count down per project ===== --}}
+        {{-- ===== COMPACT COMMERCIAL REVIEW QUEUE BAR ===== --}}
         @php
-            // Age bands: over 15 days is critical (red), 10–15 needs attention (amber), under 10 is healthy (green).
             $ageTones = [
                 'critical' => [
                     'label' => 'Critical',
-                    'badge' => 'bg-red-100 text-red-700 ring-1 ring-red-200 dark:bg-red-950/60 dark:text-red-300 dark:ring-red-900',
-                    'text' => 'text-red-600 dark:text-red-400',
-                    'bar' => 'bg-red-500',
-                    'pill' => 'border-red-200 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300',
+                    'badge' => 'bg-rose-50 text-rose-700 ring-1 ring-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:ring-rose-900',
+                    'text' => 'text-rose-600 dark:text-rose-400',
+                    'bar' => 'bg-rose-500',
                 ],
                 'watch' => [
                     'label' => 'Watch',
-                    'badge' => 'bg-amber-100 text-amber-800 ring-1 ring-amber-300 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-800',
+                    'badge' => 'bg-amber-50 text-amber-700 ring-1 ring-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:ring-amber-800',
                     'text' => 'text-amber-600 dark:text-amber-400',
                     'bar' => 'bg-amber-400',
-                    'pill' => 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300',
                 ],
                 'fresh' => [
                     'label' => 'On track',
-                    'badge' => 'bg-emerald-100 text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-900',
-                    'text' => 'text-emerald-600 dark:text-emerald-400',
-                    'bar' => 'bg-emerald-500',
-                    'pill' => 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300',
+                    'badge' => 'bg-cyan-50 text-[#084c57] ring-1 ring-cyan-200 dark:bg-cyan-950/50 dark:text-cyan-300 dark:ring-cyan-800',
+                    'text' => 'text-[#00a8c6] dark:text-cyan-400',
+                    'bar' => 'bg-[#00a8c6]',
                 ],
             ];
 
@@ -751,154 +758,107 @@
         @endphp
 
         <div x-data="{ open: {{ $pendingViewOpen ? 'true' : 'false' }}, filtersOpen: {{ $pendingFiltersActive ? 'true' : 'false' }} }"
-             class="overflow-hidden rounded-2xl border-2 border-amber-300 bg-white shadow-sm dark:border-amber-800 dark:bg-slate-900">
+             class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
 
-            {{-- Header --}}
-            <div class="flex flex-col gap-4 px-6 py-5 sm:flex-row sm:items-center sm:justify-between">
-                <div class="flex items-start gap-4">
-                    <span class="relative inline-flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-2xl bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300">
-                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                        @if($pendingTotal > 0)
-                            <span class="absolute -right-1 -top-1 flex h-3 w-3">
-                                <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75"></span>
-                                <span class="relative inline-flex h-3 w-3 rounded-full bg-amber-500"></span>
-                            </span>
-                        @endif
-                    </span>
-                    <div>
-                        <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-amber-700 dark:text-amber-300">Commercial review queue</p>
-                        <div class="mt-1 flex flex-wrap items-baseline gap-x-2">
-                            <span class="text-3xl font-extrabold leading-none text-amber-700 dark:text-amber-300">{{ $pendingTotal }}</span>
-                            <span class="text-sm font-semibold text-gray-700 dark:text-slate-200">
-                                {{ \Illuminate\Support\Str::plural('ticket', $pendingTotal) }} awaiting your approval
-                            </span>
-                        </div>
-                        <p class="mt-1.5 text-xs text-gray-500 dark:text-slate-400">
-                            @if($pendingFiltersActive)
-                                Filtered view — {{ $pendingGrandTotal }} awaiting commercial review in total.
-                            @else
-                                {{ $pendingGrandTotal }} awaiting commercial review across all projects.
-                            @endif
-                            @if($pendingAging['avg_days'] !== null)
-                                Average age <span class="font-semibold text-amber-700 dark:text-amber-400">{{ $pendingAging['avg_days'] }}d</span>.
-                            @endif
-                        </p>
-
-                        {{-- Age at a glance: how long the filtered tickets have been waiting --}}
-                        <div class="mt-2.5 flex flex-wrap items-center gap-1.5">
-                            @foreach($ageTones as $tone => $style)
-                                <span class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold {{ $style['pill'] }}"
-                                      title="{{ $tone === 'critical' ? 'Waiting more than '.$pendingAgeThresholds['critical'].' days' : ($tone === 'watch' ? 'Waiting '.$pendingAgeThresholds['watch'].'–'.$pendingAgeThresholds['critical'].' days' : 'Waiting less than '.$pendingAgeThresholds['watch'].' days') }}">
-                                    <span class="h-1.5 w-1.5 rounded-full {{ $style['bar'] }}"></span>
-                                    {{ $style['label'] }}
-                                    <span class="font-mono font-bold">{{ $pendingAging[$tone] }}</span>
-                                </span>
-                            @endforeach
-                            @if($pendingAging['oldest_days'] !== null)
-                                <span class="text-[11px] text-gray-500 dark:text-slate-400">
-                                    oldest <span class="font-semibold {{ $ageTones[$ageTone($pendingAging['oldest_days'])]['text'] }}">{{ $pendingAging['oldest_days'] }}d</span>
-                                </span>
-                            @endif
+            {{-- Compact single-row queue bar --}}
+            <div class="flex flex-col gap-4 px-6 py-4 lg:flex-row lg:items-center lg:justify-between">
+                <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
+                    <div class="flex items-center gap-3">
+                        <span class="inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-cyan-50 text-[#084c57] dark:bg-cyan-950/60 dark:text-cyan-300">
+                            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                        </span>
+                        <div>
+                            <div class="flex items-baseline gap-2">
+                                <span class="text-sm font-bold text-slate-800 dark:text-slate-100">Commercial Review Queue</span>
+                                <span class="rounded-full bg-[#084c57] px-2.5 py-0.5 text-xs font-bold text-white tabular-nums dark:bg-cyan-500 dark:text-slate-950">{{ $pendingTotal }}</span>
+                            </div>
+                            <div class="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+                                @foreach($ageTones as $tone => $style)
+                                    <span class="inline-flex items-center gap-1">
+                                        <span class="h-1.5 w-1.5 rounded-full {{ $style['bar'] }}"></span>
+                                        {{ $style['label'] }}: <strong class="font-mono text-slate-700 dark:text-slate-200">{{ $pendingAging[$tone] }}</strong>
+                                    </span>
+                                @endforeach
+                                @if($pendingAging['oldest_days'] !== null)
+                                    <span>· Oldest: <strong class="{{ $ageTones[$ageTone($pendingAging['oldest_days'])]['text'] }}">{{ $pendingAging['oldest_days'] }}d</strong></span>
+                                @endif
+                            </div>
                         </div>
                     </div>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2 sm:justify-end">
-                    <a href="{{ route('travel-requests.index', ['status' => 'pending_commercial']) }}"
-                       class="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800 transition hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
-                        Awaiting commercial review
-                        <span class="rounded bg-white/70 px-1.5 py-0.5 font-mono text-[10px] text-amber-900 dark:bg-slate-900 dark:text-amber-200">{{ $pendingGrandTotal }}</span>
-                    </a>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" @click="filtersOpen = !filtersOpen" :aria-expanded="filtersOpen"
+                        class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:border-[#00a8c6] hover:text-[#084c57] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                        <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+                        </svg>
+                        <span>Filter</span>
+                    </button>
 
                     <button type="button" @click="open = !open"
-                        class="inline-flex items-center gap-2 rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-amber-600 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:ring-offset-2">
-                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M4 6h16M4 10h16M4 14h10M4 18h7" />
-                        </svg>
-                        <span x-text="open ? 'Hide breakdown' : 'Pending by project'">Pending by project</span>
-                        <svg class="h-4 w-4 transition-transform duration-200" :class="open ? 'rotate-180' : ''"
+                        class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:border-[#00a8c6] hover:text-[#084c57] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                        <span x-text="open ? 'Hide breakdown' : 'By project'">By project</span>
+                        <svg class="h-3.5 w-3.5 transition-transform duration-200" :class="open ? 'rotate-180' : ''"
                             fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
                         </svg>
                     </button>
+
+                    <a href="{{ route('travel-requests.index', ['status' => 'pending_commercial']) }}"
+                       class="inline-flex items-center gap-1.5 rounded-xl bg-[#084c57] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#0b6270] dark:bg-cyan-500 dark:text-slate-950 dark:hover:bg-cyan-400">
+                        Review all ({{ $pendingGrandTotal }}) →
+                    </a>
                 </div>
             </div>
 
-            {{-- Filters: collapsed to a single line, expanded on demand --}}
-            @php
-                $dateBasisLabel = $pendingDateType === 'created_at' ? 'Requested on' : 'Travel date';
-                $rangeLabel = ($pendingFrom || $pendingTo)
-                    ? ($pendingFrom ?: '…') . ' → ' . ($pendingTo ?: '…')
-                    : null;
-                $projectLabel = $pendingProject
-                    ? optional($pendingProjectOptions->firstWhere('id', (int) $pendingProject))->name
-                    : null;
-                $filterSummary = collect([
-                    $rangeLabel ? $dateBasisLabel . ': ' . $rangeLabel : null,
-                    $projectLabel,
-                ])->filter()->implode(' · ');
-            @endphp
-
-            <div class="flex items-center justify-between gap-4 border-t border-amber-100 px-6 py-2 dark:border-slate-700">
-                <button type="button" @click="filtersOpen = !filtersOpen" :aria-expanded="filtersOpen"
-                    class="inline-flex flex-shrink-0 items-center gap-1.5 text-xs font-semibold text-amber-800 transition hover:text-amber-900 dark:text-amber-300 dark:hover:text-amber-200">
-                    <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
-                    </svg>
-                    <span x-text="filtersOpen ? 'Hide filters' : 'Filter by date & project'">Filter by date &amp; project</span>
-                    <svg class="h-3.5 w-3.5 transition-transform duration-200" :class="filtersOpen ? 'rotate-180' : ''"
-                        fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-                    </svg>
-                </button>
-
-                <div class="flex min-w-0 items-center gap-3">
-                    @if($pendingFiltersActive)
-                        <span class="hidden truncate text-xs text-gray-500 dark:text-slate-400 sm:block" title="{{ $filterSummary }}">
-                            {{ $filterSummary }}
-                        </span>
-                        <a href="{{ route('dashboard', ['pending_view' => 1]) }}"
-                            class="flex-shrink-0 text-xs font-semibold text-amber-700 underline-offset-2 transition hover:text-amber-900 hover:underline dark:text-amber-300">
-                            Clear
-                        </a>
-                    @endif
+            {{-- Active filter summary strip (only shown when filters are active) --}}
+            @if($pendingFiltersActive)
+                @php
+                    $dateBasisLabel = $pendingDateType === 'created_at' ? 'Requested on' : 'Travel date';
+                    $rangeLabel = ($pendingFrom || $pendingTo) ? ($pendingFrom ?: '…') . ' → ' . ($pendingTo ?: '…') : null;
+                    $projectLabel = $pendingProject ? optional($pendingProjectOptions->firstWhere('id', (int) $pendingProject))->name : null;
+                    $filterSummary = collect([$rangeLabel ? $dateBasisLabel . ': ' . $rangeLabel : null, $projectLabel])->filter()->implode(' · ');
+                @endphp
+                <div class="flex items-center justify-between border-t border-slate-100 bg-slate-50/60 px-6 py-2 text-xs dark:border-slate-800 dark:bg-slate-800/40">
+                    <span class="truncate text-slate-500 dark:text-slate-400">Filtered: <strong class="text-slate-700 dark:text-slate-200">{{ $filterSummary }}</strong></span>
+                    <a href="{{ route('dashboard', ['pending_view' => 1]) }}" class="font-semibold text-[#00a8c6] hover:underline">Clear</a>
                 </div>
-            </div>
+            @endif
 
             <form method="GET" action="{{ route('dashboard') }}" x-show="filtersOpen" x-cloak
                   x-transition:enter="transition ease-out duration-200"
                   x-transition:enter-start="opacity-0 -translate-y-1"
                   x-transition:enter-end="opacity-100 translate-y-0"
-                  class="border-t border-amber-100 bg-amber-50/40 px-6 py-4 dark:border-slate-700 dark:bg-slate-800/40">
+                  class="border-t border-slate-100 bg-slate-50/70 px-6 py-4 dark:border-slate-800 dark:bg-slate-800/40">
                 <input type="hidden" name="pending_view" value="1">
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
                     <div class="lg:col-span-1">
-                        <label for="pending_from" class="mb-1 block text-xs font-semibold text-gray-500 dark:text-slate-400">From</label>
+                        <label for="pending_from" class="mb-1 block text-xs font-semibold text-slate-500 dark:text-slate-400">From</label>
                         <input id="pending_from" type="date" name="pending_from" value="{{ $pendingFrom }}"
-                            class="w-full rounded-lg border-gray-200 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100">
+                            class="w-full rounded-lg border-slate-200 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100">
                     </div>
                     <div class="lg:col-span-1">
-                        <label for="pending_to" class="mb-1 block text-xs font-semibold text-gray-500 dark:text-slate-400">To</label>
+                        <label for="pending_to" class="mb-1 block text-xs font-semibold text-slate-500 dark:text-slate-400">To</label>
                         <input id="pending_to" type="date" name="pending_to" value="{{ $pendingTo }}"
-                            class="w-full rounded-lg border-gray-200 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100">
+                            class="w-full rounded-lg border-slate-200 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100">
                     </div>
                     <div class="lg:col-span-1">
-                        <label for="pending_date_type" class="mb-1 block text-xs font-semibold text-gray-500 dark:text-slate-400">Date basis</label>
+                        <label for="pending_date_type" class="mb-1 block text-xs font-semibold text-slate-500 dark:text-slate-400">Date basis</label>
                         <select id="pending_date_type" name="pending_date_type"
-                            class="w-full rounded-lg border-gray-200 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100">
+                            class="w-full rounded-lg border-slate-200 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100">
                             <option value="travel_date" {{ $pendingDateType === 'travel_date' ? 'selected' : '' }}>Travel date</option>
                             <option value="created_at" {{ $pendingDateType === 'created_at' ? 'selected' : '' }}>Requested on</option>
                         </select>
                     </div>
                     <div class="lg:col-span-1">
-                        <label for="pending_project" class="mb-1 block text-xs font-semibold text-gray-500 dark:text-slate-400">Project</label>
+                        <label for="pending_project" class="mb-1 block text-xs font-semibold text-slate-500 dark:text-slate-400">Project</label>
                         <select id="pending_project" name="pending_project"
-                            class="w-full rounded-lg border-gray-200 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100">
+                            class="w-full rounded-lg border-slate-200 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100">
                             <option value="">All projects</option>
                             @foreach($pendingProjectOptions as $project)
                                 <option value="{{ $project->id }}" {{ (int) $pendingProject === (int) $project->id ? 'selected' : '' }}>
@@ -907,13 +867,13 @@
                             @endforeach
                         </select>
                     </div>
-                    <div class="flex items-end gap-2 lg:col-span-2">
+                    <div class="flex items-end gap-2 lg:col-span-1">
                         <button type="submit"
-                            class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-amber-600">
+                            class="inline-flex w-full items-center justify-center rounded-xl bg-[#084c57] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0b6270] dark:bg-cyan-500 dark:text-slate-950">
                             Apply
                         </button>
                         <a href="{{ route('dashboard', ['pending_view' => 1]) }}"
-                            class="inline-flex w-full items-center justify-center rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200">
+                            class="inline-flex w-full items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200">
                             Clear
                         </a>
                     </div>
@@ -925,17 +885,16 @@
                  x-transition:enter="transition ease-out duration-200"
                  x-transition:enter-start="opacity-0 -translate-y-1"
                  x-transition:enter-end="opacity-100 translate-y-0"
-                 class="border-t border-amber-100 px-6 py-5 dark:border-slate-700">
+                 class="border-t border-slate-100 px-6 py-5 dark:border-slate-800">
                 @if($pendingProjects->isEmpty())
-                    <div class="py-8 text-center">
-                        <p class="text-3xl">✅</p>
-                        <p class="mt-2 text-sm font-semibold text-gray-700 dark:text-slate-200">Nothing pending for this filter</p>
-                        <p class="mt-1 text-xs text-gray-500 dark:text-slate-400">All tickets in this scope have already been decided.</p>
+                    <div class="py-6 text-center">
+                        <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">Nothing pending for this filter</p>
+                        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">All tickets in this scope have already been decided.</p>
                     </div>
                 @else
                     <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-                        <h4 class="text-sm font-bold text-gray-800 dark:text-slate-100">Ticket age per project</h4>
-                        <span class="text-xs text-gray-500 dark:text-slate-400">Oldest first · age counted from the request date</span>
+                        <h4 class="text-sm font-bold text-slate-800 dark:text-slate-100">Ticket age per project</h4>
+                        <span class="text-xs text-slate-500 dark:text-slate-400">Oldest first · age counted from the request date</span>
                     </div>
 
                     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -951,12 +910,12 @@
                                 $counts = $row['buckets'];
                             @endphp
                             <a href="{{ route('travel-requests.index', $linkParams) }}"
-                               class="group flex flex-col rounded-xl border p-4 transition hover:shadow-md
-                                      {{ $tone === 'critical' ? 'border-red-200 bg-red-50/40 hover:border-red-300 dark:border-red-900 dark:bg-red-950/20' : ($tone === 'watch' ? 'border-amber-200 bg-amber-50/40 hover:border-amber-300 dark:border-amber-900 dark:bg-amber-950/20' : 'border-emerald-200 bg-emerald-50/40 hover:border-emerald-300 dark:border-emerald-900 dark:bg-emerald-950/20') }}">
+                               class="group flex flex-col rounded-xl border border-slate-200 bg-white p-4 transition hover:border-[#00a8c6] hover:shadow-md dark:border-slate-700 dark:bg-slate-900/80
+                                      border-l-4 {{ $tone === 'critical' ? 'border-l-rose-500' : ($tone === 'watch' ? 'border-l-amber-400' : 'border-l-[#00a8c6]') }}">
 
                                 <div class="flex items-start justify-between gap-3">
                                     <div class="min-w-0">
-                                        <p class="truncate text-sm font-bold text-gray-800 group-hover:text-gray-900 dark:text-slate-100">
+                                        <p class="truncate text-sm font-bold text-slate-800 group-hover:text-[#084c57] dark:text-slate-100 dark:group-hover:text-cyan-300">
                                             {{ $row['name'] }}
                                         </p>
                                         <p class="mt-0.5 text-[11px] text-gray-500 dark:text-slate-400">
@@ -1395,18 +1354,18 @@
         {{-- Slim header: who you are, where you sit, and the one action that matters --}}
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div class="min-w-0">
-                <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-sky-600 dark:text-sky-400">My travel</p>
-                <h2 class="mt-1 truncate text-2xl font-bold text-gray-800 dark:text-slate-100">Welcome back, {{ Auth::user()->name }}</h2>
-                <p class="mt-1 text-sm text-gray-500 dark:text-slate-400">
+                <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-[#00a8c6] dark:text-cyan-400">My travel</p>
+                <h2 class="mt-1 truncate text-2xl font-bold text-slate-800 dark:text-slate-100">Welcome back, {{ Auth::user()->name }}</h2>
+                <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
                     {{ optional(Auth::user()->project)->name ?? 'No project assigned' }}
-                    <span class="mx-1 text-gray-300 dark:text-slate-600">·</span>
+                    <span class="mx-1 text-slate-300 dark:text-slate-600">·</span>
                     {{ $myApproved }} {{ \Illuminate\Support\Str::plural('trip', $myApproved) }} taken
                 </p>
             </div>
 
             @if(Auth::user()->project_id)
                 <a href="{{ route('travel-requests.create') }}"
-                   class="inline-flex shrink-0 items-center gap-2 rounded-xl bg-sky-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-sky-700">
+                   class="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#084c57] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0b6270] dark:bg-cyan-500 dark:text-slate-950 dark:hover:bg-cyan-400">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
                     </svg>
@@ -1419,24 +1378,25 @@
             @endif
         </div>
 
-        {{-- Compact stat chips --}}
+        {{-- Compact clickable stat chips --}}
         <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
             @php
                 $myCards = [
-                    ['label' => 'Tickets', 'value' => $myTotal, 'dot' => 'bg-sky-500', 'text' => 'text-sky-700 dark:text-sky-400'],
-                    ['label' => 'Pending', 'value' => $myPending, 'dot' => 'bg-amber-500', 'text' => 'text-amber-700 dark:text-amber-400'],
-                    ['label' => 'Approved', 'value' => $myApproved, 'dot' => 'bg-emerald-500', 'text' => 'text-emerald-700 dark:text-emerald-400'],
-                    ['label' => 'Rejected', 'value' => $myRejected, 'dot' => 'bg-red-500', 'text' => 'text-red-700 dark:text-red-400'],
+                    ['label' => 'Tickets', 'value' => $myTotal, 'dot' => 'bg-[#00a8c6]', 'href' => route('travel-requests.index')],
+                    ['label' => 'Pending', 'value' => $myPending, 'dot' => 'bg-amber-500', 'href' => route('travel-requests.index', ['status' => 'pending'])],
+                    ['label' => 'Approved', 'value' => $myApproved, 'dot' => 'bg-emerald-500', 'href' => route('travel-requests.index', ['status' => 'approved'])],
+                    ['label' => 'Rejected', 'value' => $myRejected, 'dot' => 'bg-rose-500', 'href' => route('travel-requests.index', ['status' => 'rejected'])],
                 ];
             @endphp
             @foreach($myCards as $card)
-                <div class="flex items-center gap-3 rounded-xl border border-gray-100 bg-white px-4 py-3 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+                <a href="{{ $card['href'] }}"
+                   class="group flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3.5 shadow-sm transition hover:border-[#00a8c6] hover:shadow-md dark:border-slate-700 dark:bg-slate-900 dark:hover:border-cyan-500">
                     <span class="h-2 w-2 shrink-0 rounded-full {{ $card['dot'] }}"></span>
                     <div class="min-w-0">
-                        <p class="text-xl font-bold leading-none {{ $card['text'] }}">{{ $card['value'] }}</p>
-                        <p class="mt-1 text-[11px] font-medium uppercase tracking-wide text-gray-500 dark:text-slate-400">{{ $card['label'] }}</p>
+                        <p class="text-xl font-bold leading-none text-slate-800 dark:text-slate-100 tabular-nums">{{ $card['value'] }}</p>
+                        <p class="mt-1 text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400 group-hover:text-[#084c57] dark:group-hover:text-cyan-300">{{ $card['label'] }}</p>
                     </div>
-                </div>
+                </a>
             @endforeach
         </div>
 
@@ -1562,15 +1522,18 @@
             </div>
 
             {{-- Small reminder: pending tickets waiting on others --}}
-            <div class="min-w-0 rounded-2xl border border-amber-200 bg-amber-50/60 p-5 shadow-sm dark:border-amber-900 dark:bg-amber-950/20">
-                <h3 class="text-sm font-bold text-amber-800 dark:text-amber-300">Waiting for approval</h3>
-                <p class="mt-1 text-3xl font-extrabold leading-none text-amber-700 dark:text-amber-300">{{ $myPending }}</p>
-                <p class="mt-1 text-xs text-amber-700/80 dark:text-amber-400/80">
+            <div class="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100">Waiting for approval</h3>
+                    <span class="h-2 w-2 rounded-full bg-amber-500"></span>
+                </div>
+                <p class="mt-2 text-3xl font-extrabold leading-none text-slate-800 dark:text-slate-100 tabular-nums">{{ $myPending }}</p>
+                <p class="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
                     {{ \Illuminate\Support\Str::plural('ticket', $myPending) }} still moving through the approval chain.
                 </p>
                 @if($myPending > 0)
                     <a href="{{ route('travel-requests.index') }}"
-                       class="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-amber-800 hover:underline dark:text-amber-300">
+                       class="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[#00a8c6] hover:underline dark:text-cyan-400">
                         Track them →
                     </a>
                 @endif
@@ -1594,7 +1557,7 @@
                     labels: labels,
                     datasets: [{
                         data: counts,
-                        backgroundColor: counts.map(value => value === 0 ? 'rgba(14,165,233,0.18)' : 'rgba(14,165,233,0.85)'),
+                        backgroundColor: counts.map(value => value === 0 ? 'rgba(0,168,198,0.16)' : 'rgba(0,168,198,0.88)'),
                         borderRadius: 4,
                         maxBarThickness: 22,
                     }],

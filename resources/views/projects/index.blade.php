@@ -49,8 +49,8 @@
                     </button>
 
                     <a href="{{ route('projects.create') }}"
-                        class="inline-flex items-center gap-2 text-sm font-semibold text-white px-4 py-2.5 rounded-xl transition"
-                        style="background: linear-gradient(135deg,#4f46e5,#6366f1);">
+                        class="inline-flex items-center gap-2 text-sm font-semibold text-white px-4 py-2.5 rounded-xl transition hover:opacity-95"
+                        style="background: linear-gradient(135deg,#053841,#00a8c6);">
                         <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24"
                             stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
@@ -73,18 +73,18 @@
 
                                     {{-- Download Template Action --}}
                                     <div
-                                        class="bg-indigo-50 border border-indigo-100 rounded-lg p-3 mb-5 flex items-center justify-between">
+                                        class="bg-cyan-50 border border-cyan-100 rounded-lg p-3 mb-5 flex items-center justify-between">
                                         <div class="flex items-center gap-2">
-                                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-indigo-500"
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-[#00a8c6]"
                                                 fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                     d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                                             </svg>
-                                            <span class="text-sm font-semibold text-indigo-900">Need the correct
+                                            <span class="text-sm font-semibold text-[#053841]">Need the correct
                                                 format?</span>
                                         </div>
                                         <a href="{{ route('projects.template') }}"
-                                            class="text-sm font-bold text-indigo-600 hover:text-indigo-800 underline">Download
+                                            class="text-sm font-bold text-[#084c57] hover:text-[#00a8c6] underline">Download
                                             Template</a>
                                     </div>
 
@@ -94,7 +94,7 @@
                                         <label class="block mb-2 text-sm font-semibold text-gray-700">Select
                                             File</label>
                                         <input type="file" name="file" accept=".xlsx,.csv" required
-                                            class="block w-full text-sm text-gray-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 border border-gray-200 rounded-xl" />
+                                            class="block w-full text-sm text-gray-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-cyan-50 file:text-[#084c57] hover:file:bg-cyan-100 border border-gray-200 rounded-xl" />
                                     </form>
                                 </div>
                                 <div class="bg-gray-50 px-6 py-4 border-t border-gray-100 text-right">
@@ -102,7 +102,7 @@
                                         class="mr-3 text-sm font-semibold text-gray-600 hover:text-gray-800 transition">Cancel</button>
                                     <button type="button"
                                         onclick="document.getElementById('importProjectsForm').submit()"
-                                        class="px-5 py-2 rounded-xl text-white text-sm font-semibold transition bg-indigo-600 hover:bg-indigo-700">
+                                        class="px-5 py-2 rounded-xl text-white text-sm font-semibold transition bg-[#084c57] hover:bg-[#0b6270]">
                                         Upload & Import
                                     </button>
                                 </div>
@@ -124,13 +124,13 @@
                     </svg>
                     <input type="search" name="search" value="{{ $search ?? '' }}"
                         placeholder="Search projects by name, code or location…"
-                        class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm focus:ring-2 focus:ring-indigo-300 focus:border-indigo-400 outline-none transition">
+                        class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm focus:ring-2 focus:ring-cyan-300 focus:border-[#00a8c6] outline-none transition">
                 </div>
                 @if($status)
                     <input type="hidden" name="status" value="{{ $status }}">
                 @endif
                 <button type="submit"
-                    class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 transition">
+                    class="px-5 py-2.5 rounded-xl bg-[#084c57] text-white text-sm font-semibold hover:bg-[#0b6270] transition">
                     Search
                 </button>
                 @if($search !== '')
@@ -144,12 +144,12 @@
                     $tabs = ['active' => 'Active', 'on-hold' => 'On Hold', 'completed' => 'Completed', 'cancelled' => 'Cancelled', 'head-office' => 'Head Office'];
                 @endphp
                 <a href="{{ route('projects.index', array_filter(['search' => $search ?: null])) }}"
-                    class="px-3 py-1.5 rounded-lg text-xs font-semibold transition {{ ! $status ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-100' }}">
+                    class="px-3 py-1.5 rounded-lg text-xs font-semibold transition {{ ! $status ? 'bg-[#084c57] text-white shadow-sm' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-100' }}">
                     All Projects
                 </a>
                 @foreach($tabs as $val => $label)
                     <a href="{{ route('projects.index', array_filter(['status' => $val, 'search' => $search ?: null])) }}"
-                        class="px-3 py-1.5 rounded-lg text-xs font-semibold transition {{ $status === $val ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-100' }}">
+                        class="px-3 py-1.5 rounded-lg text-xs font-semibold transition {{ $status === $val ? 'bg-[#084c57] text-white shadow-sm' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-100' }}">
                         {{ $label }}
                     </a>
                 @endforeach
@@ -158,67 +158,90 @@
 
         {{-- Cards or Table View --}}
             @hasanyrole('commercial-director|ceo')
-                <div class="p-6 bg-gray-50/50">
+                @php
+                    $maxRequested = max(1, (int) $projects->max('requested_tickets_count'));
+                @endphp
+                <div class="p-6 bg-slate-50/60 dark:bg-slate-900/40">
                     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                         @forelse ($projects as $project)
                             @php
-                                $statusMap = [
-                                    'active' => 'bg-green-100 text-green-700',
-                                    'on-hold' => 'bg-yellow-100 text-yellow-700',
-                                    'completed' => 'bg-blue-100 text-blue-700',
-                                    'cancelled' => 'bg-red-100 text-red-700',
-                                ];
-                                $disciplineColor = [
-                                    'Infrastructure' => 'bg-indigo-100 text-indigo-700',
-                                    'Water' => 'bg-cyan-100 text-cyan-700',
-                                    'Building' => 'bg-orange-100 text-orange-700',
-                                    'Head-Office' => 'bg-purple-100 text-purple-700',
-                                ];
+                                $statusMeta = [
+                                    'active' => ['dot' => 'bg-emerald-500', 'pill' => 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200'],
+                                    'on-hold' => ['dot' => 'bg-amber-400', 'pill' => 'bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300'],
+                                    'completed' => ['dot' => 'bg-[#00a8c6]', 'pill' => 'bg-cyan-50 text-[#084c57] dark:bg-cyan-950/50 dark:text-cyan-300'],
+                                    'cancelled' => ['dot' => 'bg-rose-500', 'pill' => 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300'],
+                                ][$project->status] ?? ['dot' => 'bg-slate-400', 'pill' => 'bg-slate-100 text-slate-700'];
+
+                                $requested = (int) ($project->requested_tickets_count ?? 0);
+                                $approved = (int) ($project->approved_tickets_count ?? 0);
+                                $approvalRate = $requested > 0 ? (int) round(($approved / $requested) * 100) : 0;
+                                $loadPercent = $requested > 0 ? max(8, (int) round(($requested / $maxRequested) * 100)) : 0;
                             @endphp
-                            <a href="{{ route('projects.show', $project) }}" class="block bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-md transition group flex flex-col h-full">
-                                <div class="p-5 border-b border-gray-50" style="background:linear-gradient(90deg,#f5f3ff,#fff)">
-                                    <div class="flex items-start justify-between mb-2">
-                                        <span class="px-2 py-0.5 rounded-full text-xs font-semibold {{ $disciplineColor[$project->discipline] ?? 'bg-gray-100 text-gray-600' }}">
+                            <a href="{{ route('projects.show', $project) }}"
+                               class="group flex flex-col h-full bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden hover:border-[#00a8c6] dark:hover:border-cyan-500 hover:shadow-md transition-all">
+                                <div class="p-5 border-b border-slate-100 dark:border-slate-800">
+                                    <div class="flex items-center justify-between gap-2 mb-2.5">
+                                        <span class="px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                                             {{ $project->discipline ?? 'Project' }}
                                         </span>
-                                        <span class="px-2.5 py-1 rounded-full text-xs font-semibold {{ $statusMap[$project->status] ?? 'bg-gray-100 text-gray-700' }}">
+                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold {{ $statusMeta['pill'] }}">
+                                            <span class="w-1.5 h-1.5 rounded-full {{ $statusMeta['dot'] }}"></span>
                                             {{ ucwords(str_replace('-', ' ', $project->status)) }}
                                         </span>
                                     </div>
-                                    <h3 class="text-lg font-bold text-gray-800 group-hover:text-indigo-600 transition">{{ $project->name }}</h3>
+                                    <h3 class="text-base font-bold text-slate-800 dark:text-slate-100 group-hover:text-[#084c57] dark:group-hover:text-cyan-300 transition-colors line-clamp-1">
+                                        {{ $project->name }}
+                                    </h3>
                                     @if($project->project_code)
-                                        <p class="text-xs text-gray-400 mt-1">{{ $project->project_code }}</p>
+                                        <p class="text-xs font-mono text-slate-400 mt-0.5">{{ $project->project_code }}</p>
                                     @endif
                                 </div>
-                                
-                                <div class="p-5 grid grid-cols-2 gap-4 flex-grow">
-                                    <div class="bg-indigo-50/50 rounded-xl p-3 border border-indigo-50 flex flex-col justify-center">
-                                        <p class="text-xs text-gray-500 font-semibold uppercase tracking-wider mb-1">Requested Tickets</p>
-                                        <p class="text-2xl font-extrabold text-indigo-600">{{ $project->requested_tickets_count ?? 0 }}</p>
+
+                                {{-- Creative Ticket Load & Approval Ratio Meter --}}
+                                <div class="p-5 space-y-4 flex-grow">
+                                    <div>
+                                        <div class="flex items-baseline justify-between text-xs mb-1.5">
+                                            <span class="font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Ticket Load</span>
+                                            <span class="font-bold text-slate-800 dark:text-slate-100 tabular-nums">
+                                                {{ $requested }} {{ \Illuminate\Support\Str::plural('request', $requested) }}
+                                            </span>
+                                        </div>
+                                        <div class="h-2 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                                            <div class="h-full rounded-full transition-all duration-300"
+                                                 style="width: {{ $loadPercent }}%; background: linear-gradient(90deg, #084c57 0%, #00a8c6 100%);"></div>
+                                        </div>
                                     </div>
-                                    <div class="bg-green-50/50 rounded-xl p-3 border border-green-50 flex flex-col justify-center">
-                                        <p class="text-xs text-gray-500 font-semibold uppercase tracking-wider mb-1">Approved Tickets</p>
-                                        <p class="text-2xl font-extrabold text-green-600">{{ $project->approved_tickets_count ?? 0 }}</p>
+
+                                    <div>
+                                        <div class="flex items-baseline justify-between text-xs mb-1.5">
+                                            <span class="font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Approved</span>
+                                            <span class="font-bold text-[#084c57] dark:text-cyan-300 tabular-nums">
+                                                {{ $approved }} / {{ $requested }} <span class="text-slate-400 font-normal">({{ $approvalRate }}%)</span>
+                                            </span>
+                                        </div>
+                                        <div class="h-2 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                                            <div class="h-full rounded-full bg-[#22c1d6] transition-all duration-300"
+                                                 style="width: {{ $approvalRate }}%;"></div>
+                                        </div>
                                     </div>
                                 </div>
-                                
-                                <div class="px-5 py-4 border-t border-gray-50 bg-gray-50/30 flex items-center justify-between text-sm mt-auto">
-                                    <div class="flex items-center gap-2 text-gray-500">
-                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+
+                                <div class="px-5 py-3.5 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 flex items-center justify-between text-xs mt-auto">
+                                    <div class="flex items-center gap-1.5 text-slate-500 dark:text-slate-400 min-w-0">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                                         </svg>
-                                        <span class="truncate max-w-[120px]" title="{{ $project->location }}">{{ $project->location ?? 'N/A' }}</span>
+                                        <span class="truncate" title="{{ $project->location }}">{{ $project->location ?? 'N/A' }}</span>
                                     </div>
-                                    <div class="font-medium text-indigo-600 group-hover:underline">
-                                        View Details →
-                                    </div>
+                                    <span class="font-semibold text-[#00a8c6] group-hover:text-[#084c57] dark:text-cyan-400 flex-shrink-0">
+                                        View →
+                                    </span>
                                 </div>
                             </a>
                         @empty
-                            <div class="col-span-full py-12 text-center text-gray-400 bg-white rounded-2xl border border-gray-100">
-                                <p class="text-3xl mb-2">📂</p>
-                                No projects yet. <a href="{{ route('projects.create') }}" class="text-indigo-600 hover:underline">Create the first one →</a>
+                            <div class="col-span-full py-12 text-center text-slate-400 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700">
+                                No projects yet. <a href="{{ route('projects.create') }}" class="text-[#00a8c6] hover:underline font-semibold">Create the first one →</a>
                             </div>
                         @endforelse
                     </div>

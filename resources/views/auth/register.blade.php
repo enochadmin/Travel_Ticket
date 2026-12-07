@@ -1,6 +1,88 @@
 <x-auth-layout>
-    <div class="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 via-white to-sky-50 px-4 py-8 sm:py-12">
-        <div class="w-full max-w-md sm:max-w-lg">
+    <style>
+        @keyframes eec-login-float-a {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-14px); }
+        }
+        @keyframes eec-login-float-b {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(14px); }
+        }
+        @keyframes eec-login-ring-cw {
+            0% { transform: translate(-50%, -50%) rotateX(74deg) rotateZ(0deg); }
+            100% { transform: translate(-50%, -50%) rotateX(74deg) rotateZ(360deg); }
+        }
+        @keyframes eec-login-ring-ccw {
+            0% { transform: translate(-50%, -50%) rotateX(68deg) rotateY(-16deg) rotateZ(360deg); }
+            100% { transform: translate(-50%, -50%) rotateX(68deg) rotateY(-16deg) rotateZ(0deg); }
+        }
+        .eec-login-float-a { animation: eec-login-float-a 7s ease-in-out infinite; }
+        .eec-login-float-b { animation: eec-login-float-b 8.5s ease-in-out infinite; }
+        .eec-login-ring-1 {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 740px;
+            height: 740px;
+            border-radius: 9999px;
+            border: 1.5px dashed rgba(13, 151, 161, 0.22);
+            animation: eec-login-ring-cw 26s linear infinite;
+            pointer-events: none;
+        }
+        .eec-login-ring-2 {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 580px;
+            height: 580px;
+            border-radius: 9999px;
+            border: 1.5px solid rgba(40, 174, 184, 0.20);
+            animation: eec-login-ring-ccw 20s linear infinite;
+            pointer-events: none;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .eec-login-float-a,
+            .eec-login-float-b,
+            .eec-login-ring-1,
+            .eec-login-ring-2 { animation: none !important; }
+        }
+    </style>
+
+    <div class="relative min-h-screen flex flex-col justify-between overflow-hidden bg-gradient-to-br from-[#f4fbfb] via-[#edf8f9] to-[#d3eef0]/90 px-4 py-8 sm:px-6 lg:px-8" style="perspective: 1200px;">
+
+        <!-- Ambient Teal & Cyan Aura -->
+        <div class="pointer-events-none absolute inset-0" style="background: radial-gradient(circle at 50% 48%, rgba(40, 174, 184, 0.16) 0%, rgba(237, 248, 249, 0) 64%);"></div>
+        <div class="pointer-events-none absolute -top-28 -left-24 h-96 w-96 rounded-full bg-[#75c4ca]/25 blur-3xl"></div>
+        <div class="pointer-events-none absolute -bottom-28 -right-24 h-96 w-96 rounded-full bg-[#28aeb8]/20 blur-3xl"></div>
+
+        <!-- Blueprint Grid + Floating Stepped-E Silhouettes -->
+        <svg class="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 1200 800" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+                <pattern id="eec-login-grid" width="48" height="48" patternUnits="userSpaceOnUse">
+                    <path d="M48 0H0V48" stroke="#0d97a1" stroke-width="0.75" opacity="0.14"/>
+                </pattern>
+            </defs>
+            <rect width="1200" height="800" fill="url(#eec-login-grid)"/>
+            <g class="eec-login-float-a" stroke="#0d97a1" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" opacity="0.08">
+                <path d="M95 190H205V260H125V340H225V410H125V490H205V560H95"/>
+                <path d="M15 260H95M15 410H95M15 560H95"/>
+            </g>
+            <g class="eec-login-float-b" stroke="#28aeb8" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" opacity="0.09">
+                <path d="M995 230H1105V300H1025V380H1125V450H1025V530H1105V600H995"/>
+                <path d="M915 300H995M915 450H995M915 600H995"/>
+            </g>
+        </svg>
+
+        <!-- 3D Orbital Rings -->
+        <div class="eec-login-ring-1">
+            <span class="absolute -top-1.5 left-1/2 -ml-1.5 h-3 w-3 rounded-full bg-[#28aeb8] shadow-[0_0_12px_rgba(40,174,184,0.8)]"></span>
+        </div>
+        <div class="eec-login-ring-2">
+            <span class="absolute -top-1 left-1/2 -ml-1 h-2.5 w-2.5 rounded-full bg-[#08555c] shadow-[0_0_10px_rgba(8,85,92,0.5)]"></span>
+        </div>
+
+        <main class="relative z-10 my-auto py-8 flex items-center justify-center">
+            <div class="w-full max-w-md sm:max-w-lg">
 
             <div class="text-center mb-8 sm:mb-10">
                 <div class="flex justify-center items-center mb-5 sm:mb-6">
@@ -332,6 +414,7 @@
             <div class="mt-8 text-center text-sm text-slate-500">
                 © {{ date('Y') }} EEC Travel • All Rights Reserved
             </div>
-        </div>
+            </div>
+        </main>
     </div>
 </x-auth-layout>

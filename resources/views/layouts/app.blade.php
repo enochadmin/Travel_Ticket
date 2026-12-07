@@ -56,43 +56,42 @@
             overflow: hidden;
             z-index: 40;
             transition: width 0.2s ease, transform 0.2s ease;
-            background: linear-gradient(180deg, #0c2d44 0%, #0d547a 100%);
+            background: linear-gradient(180deg, #053841 0%, #084c57 55%, #0b6270 100%);
         }
 
-        /* Dark mode: the sidebar adapts with a deeper, slate-tinted gradient so it
-           blends with the dark surfaces instead of staying in the light theme colors. */
+        /* Dark mode: deeper EEC teal-slate gradient */
         html.dark .sidebar {
-            background: linear-gradient(180deg, #030712 0%, #0b1a2e 100%);
-            border-right: 1px solid rgba(148, 163, 184, 0.08);
+            background: linear-gradient(180deg, #03191e 0%, #052c33 100%);
+            border-right: 1px solid rgba(34, 193, 214, 0.12);
             box-shadow: none;
         }
 
         html.dark .sidebar .sidebar-section-label {
-            color: #7f93b5;
+            color: #67c7d4;
         }
 
         html.dark .sidebar .sidebar-link {
-            color: #a9bcd4;
+            color: #b6dce2;
         }
 
         html.dark .sidebar .sidebar-link:hover,
         html.dark .sidebar .sidebar-link.active {
-            background: rgba(148, 163, 184, 0.14);
+            background: rgba(34, 193, 214, 0.14);
             color: #ffffff;
         }
 
         html.dark .sidebar .sidebar-link.active {
-            border-left-color: #38bdf8;
+            border-left-color: #22c1d6;
         }
 
         html.dark .sidebar .sidebar-sublink {
-            color: #93a6c8;
+            color: #93cbd4;
         }
 
         html.dark .sidebar .sidebar-sublink:hover,
         html.dark .sidebar .sidebar-sublink.active {
             color: #ffffff;
-            background: rgba(148, 163, 184, 0.12);
+            background: rgba(34, 193, 214, 0.12);
         }
 
         .sidebar nav {
@@ -101,23 +100,23 @@
         }
 
         .sidebar .sidebar-section-label {
-            color: #818cf8;
+            color: #6fe3f2;
         }
 
         .sidebar .sidebar-link {
             border-left: 3px solid transparent;
-            color: #bfdbfe;
+            color: #cdeef3;
             transition: background 0.2s, color 0.2s, border-color 0.2s;
         }
 
         .sidebar .sidebar-link:hover,
         .sidebar .sidebar-link.active {
-            background: rgba(255, 255, 255, 0.12);
+            background: rgba(34, 193, 214, 0.16);
             color: #ffffff;
         }
 
         .sidebar .sidebar-link.active {
-            border-left-color: #0ea5e9;
+            border-left-color: #22c1d6;
         }
 
         .sidebar .sidebar-link svg {
@@ -131,13 +130,13 @@
         }
 
         .sidebar .sidebar-sublink {
-            color: #a5b4fc;
+            color: #9fdce5;
         }
 
         .sidebar .sidebar-sublink:hover,
         .sidebar .sidebar-sublink.active {
             color: #ffffff;
-            background: rgba(255, 255, 255, 0.1);
+            background: rgba(34, 193, 214, 0.12);
         }
 
         #app-shell[data-sidebar-collapsed="true"] .sidebar {
@@ -280,7 +279,7 @@
 
             {{-- Logo --}}
             <div class="flex items-center gap-3 px-5 py-5 border-b border-white/10 relative sidebar-logo">
-                <div class="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style="background:#0ea5e9;">
+                <div class="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 shadow-sm" style="background:linear-gradient(135deg,#22c1d6 0%,#00a8c6 100%);">
                     <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24"
                         stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
