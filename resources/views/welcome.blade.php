@@ -624,11 +624,15 @@
         </div>
 
         <!-- Primary Actions directly below the 3D Logo -->
-        <div class="mt-8 flex flex-col sm:flex-row gap-4 justify-center">
-            <a href="/login" class="bg-sky-500 hover:bg-sky-400 text-white px-9 py-4 rounded-xl font-bold transition-all hover:-translate-y-0.5 shadow-lg shadow-sky-500/25">
+        <div class="mt-8 flex flex-col sm:flex-row gap-4 justify-center items-center">
+            <a href="/login"
+               class="inline-flex items-center justify-center bg-sky-500 hover:bg-sky-400 text-white rounded-xl font-bold transition-all hover:-translate-y-0.5 shadow-lg shadow-sky-500/25"
+               style="padding: 1rem 2.25rem;">
                 Get Started
             </a>
-            <a href="#how" class="btn-secondary px-9 py-4 rounded-xl font-bold">
+            <a href="#how"
+               class="inline-flex items-center justify-center btn-secondary rounded-xl font-bold"
+               style="padding: 1rem 2.25rem;">
                 Learn More
             </a>
         </div>

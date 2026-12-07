@@ -2,10 +2,10 @@
 
     <div class="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-sm">
         <div class="px-6 py-6 sm:px-8" style="background:linear-gradient(135deg,#053841 0%,#084c57 55%,#00a8c6 100%);">
-            <p class="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-200">Dashboard</p>
+            <p class="text-xs font-semibold uppercase tracking-[0.2em]" style="color:#a5f3fc;">Dashboard</p>
             <h2 class="mt-2 text-2xl font-bold text-white sm:text-3xl">{{ $dashboardTitle }}</h2>
-            <p class="mt-2 text-sm text-cyan-100 max-w-2xl">{{ $dashboardSubtitle }}</p>
-            <p class="mt-3 text-sm text-cyan-100/90">
+            <p class="mt-2 text-sm max-w-2xl" style="color:#cffafe;">{{ $dashboardSubtitle }}</p>
+            <p class="mt-3 text-sm" style="color:#ecfeff;">
                 {{ $totalRequests }} total request{{ $totalRequests === 1 ? '' : 's' }} ·
                 Open <span class="font-semibold text-white">Reports</span> in the sidebar for detailed analysis and exports.
             </p>

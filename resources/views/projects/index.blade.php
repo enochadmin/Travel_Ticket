@@ -102,7 +102,8 @@
                                         class="mr-3 text-sm font-semibold text-gray-600 hover:text-gray-800 transition">Cancel</button>
                                     <button type="button"
                                         onclick="document.getElementById('importProjectsForm').submit()"
-                                        class="px-5 py-2 rounded-xl text-white text-sm font-semibold transition bg-[#084c57] hover:bg-[#0b6270]">
+                                        class="px-5 py-2 rounded-xl text-white text-sm font-semibold transition hover:opacity-90"
+                                        style="background-color:#084c57;">
                                         Upload & Import
                                     </button>
                                 </div>
@@ -130,7 +131,8 @@
                     <input type="hidden" name="status" value="{{ $status }}">
                 @endif
                 <button type="submit"
-                    class="px-5 py-2.5 rounded-xl bg-[#084c57] text-white text-sm font-semibold hover:bg-[#0b6270] transition">
+                    class="px-5 py-2.5 rounded-xl text-white text-sm font-semibold transition hover:opacity-90"
+                    style="background-color:#084c57;">
                     Search
                 </button>
                 @if($search !== '')
@@ -144,12 +146,14 @@
                     $tabs = ['active' => 'Active', 'on-hold' => 'On Hold', 'completed' => 'Completed', 'cancelled' => 'Cancelled', 'head-office' => 'Head Office'];
                 @endphp
                 <a href="{{ route('projects.index', array_filter(['search' => $search ?: null])) }}"
-                    class="px-3 py-1.5 rounded-lg text-xs font-semibold transition {{ ! $status ? 'bg-[#084c57] text-white shadow-sm' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-100' }}">
+                    class="px-3 py-1.5 rounded-lg text-xs font-semibold transition {{ ! $status ? 'text-white shadow-sm' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-100' }}"
+                    @if(! $status) style="background-color:#084c57;" @endif>
                     All Projects
                 </a>
                 @foreach($tabs as $val => $label)
                     <a href="{{ route('projects.index', array_filter(['status' => $val, 'search' => $search ?: null])) }}"
-                        class="px-3 py-1.5 rounded-lg text-xs font-semibold transition {{ $status === $val ? 'bg-[#084c57] text-white shadow-sm' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-100' }}">
+                        class="px-3 py-1.5 rounded-lg text-xs font-semibold transition {{ $status === $val ? 'text-white shadow-sm' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-100' }}"
+                        @if($status === $val) style="background-color:#084c57;" @endif>
                         {{ $label }}
                     </a>
                 @endforeach
@@ -220,8 +224,8 @@
                                             </span>
                                         </div>
                                         <div class="h-2 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-                                            <div class="h-full rounded-full bg-[#22c1d6] transition-all duration-300"
-                                                 style="width: {{ $approvalRate }}%;"></div>
+                                            <div class="h-full rounded-full transition-all duration-300"
+                                                 style="width: {{ $approvalRate }}%; background-color:#22c1d6;"></div>
                                         </div>
                                     </div>
                                 </div>

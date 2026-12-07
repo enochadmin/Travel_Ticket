@@ -677,9 +677,9 @@
         {{-- Header --}}
         <div class="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-sm">
             <div class="px-6 py-6 sm:px-8" style="background:linear-gradient(135deg,#053841 0%,#084c57 55%,#00a8c6 100%);">
-                <p class="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-200">Dashboard</p>
+                <p class="text-xs font-semibold uppercase tracking-[0.2em]" style="color:#a5f3fc;">Dashboard</p>
                 <h2 class="mt-2 text-2xl font-bold text-white sm:text-3xl">{{ $dashboardTitle }}</h2>
-                <p class="mt-2 text-sm text-cyan-100 max-w-2xl">{{ $dashboardSubtitle }}</p>
+                <p class="mt-2 text-sm max-w-2xl" style="color:#cffafe;">{{ $dashboardSubtitle }}</p>
             </div>
         </div>
 
@@ -698,7 +698,7 @@
                 <div class="flex items-center justify-between gap-2">
                     <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Pending</p>
                     @if($pending > 0)
-                        <span class="inline-flex items-center gap-1 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide">
+                        <span class="inline-flex items-center gap-1 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide">
                             <span class="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse"></span>
                             Action
                         </span>
@@ -773,7 +773,7 @@
                         <div>
                             <div class="flex items-baseline gap-2">
                                 <span class="text-sm font-bold text-slate-800 dark:text-slate-100">Commercial Review Queue</span>
-                                <span class="rounded-full bg-[#084c57] px-2.5 py-0.5 text-xs font-bold text-white tabular-nums dark:bg-cyan-500 dark:text-slate-950">{{ $pendingTotal }}</span>
+                                <span class="rounded-full px-2.5 py-0.5 text-xs font-bold text-white tabular-nums" style="background-color:#084c57;">{{ $pendingTotal }}</span>
                             </div>
                             <div class="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
                                 @foreach($ageTones as $tone => $style)
@@ -790,9 +790,9 @@
                     </div>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2.5">
                     <button type="button" @click="filtersOpen = !filtersOpen" :aria-expanded="filtersOpen"
-                        class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:border-[#00a8c6] hover:text-[#084c57] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                        class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-700 transition hover:border-cyan-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
                         <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
@@ -801,7 +801,7 @@
                     </button>
 
                     <button type="button" @click="open = !open"
-                        class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:border-[#00a8c6] hover:text-[#084c57] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                        class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:border-cyan-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
                         <span x-text="open ? 'Hide breakdown' : 'By project'">By project</span>
                         <svg class="h-3.5 w-3.5 transition-transform duration-200" :class="open ? 'rotate-180' : ''"
                             fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -810,7 +810,8 @@
                     </button>
 
                     <a href="{{ route('travel-requests.index', ['status' => 'pending_commercial']) }}"
-                       class="inline-flex items-center gap-1.5 rounded-xl bg-[#084c57] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#0b6270] dark:bg-cyan-500 dark:text-slate-950 dark:hover:bg-cyan-400">
+                       class="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold text-white transition hover:opacity-90"
+                       style="background-color:#084c57;">
                         Review all ({{ $pendingGrandTotal }}) →
                     </a>
                 </div>
@@ -869,7 +870,8 @@
                     </div>
                     <div class="flex items-end gap-2 lg:col-span-1">
                         <button type="submit"
-                            class="inline-flex w-full items-center justify-center rounded-xl bg-[#084c57] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0b6270] dark:bg-cyan-500 dark:text-slate-950">
+                            class="inline-flex w-full items-center justify-center rounded-xl px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-90"
+                            style="background-color:#084c57;">
                             Apply
                         </button>
                         <a href="{{ route('dashboard', ['pending_view' => 1]) }}"
@@ -1365,7 +1367,8 @@
 
             @if(Auth::user()->project_id)
                 <a href="{{ route('travel-requests.create') }}"
-                   class="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#084c57] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0b6270] dark:bg-cyan-500 dark:text-slate-950 dark:hover:bg-cyan-400">
+                   class="inline-flex shrink-0 items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:opacity-90"
+                   style="background-color:#084c57;">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
                     </svg>
