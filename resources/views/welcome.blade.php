@@ -248,6 +248,46 @@
             box-shadow: var(--stage-shadow);
             perspective: 1200px;
             min-height: clamp(320px, 50vh, 440px);
+            user-select: none;
+        }
+
+        @media (hover: hover) and (pointer: fine) {
+            .eec-stage-frame {
+                cursor: none;
+            }
+
+            .eec-stage-frame .stage-theme-pill {
+                cursor: pointer;
+            }
+        }
+
+        .eec-plane-cursor {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 28px;
+            height: 28px;
+            margin-left: -14px;
+            margin-top: -14px;
+            pointer-events: none;
+            z-index: 40;
+            color: #38e0f5;
+            filter: drop-shadow(0 0 10px rgba(34, 193, 214, 0.85));
+            opacity: 0;
+            will-change: transform, opacity;
+            transition: opacity 0.14s ease;
+        }
+
+        .light-mode .eec-plane-cursor {
+            color: #088a9e;
+            filter: drop-shadow(0 3px 8px rgba(8, 76, 87, 0.38));
+        }
+
+        .eec-plane-cursor svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+            transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1);
         }
 
         .eec-3d-scene {
@@ -699,6 +739,13 @@
             <div id="eec-3d-rig" class="eec-3d-scene">
                 <div class="eec-3d-idle" id="eec-3d-idle-stack"></div>
             </div>
+
+            <!-- Custom Airplane Cursor (follows mouse 1:1 inside stage) -->
+            <div id="eecPlaneCursor" class="eec-plane-cursor" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M21.5 12c0-.9-.95-1.55-2.15-1.55h-4.7l-4.2-6.85a.85.85 0 0 0-.72-.4H8.15a.55.55 0 0 0-.52.73l2.15 6.52H5.6L3.95 8.2a.65.65 0 0 0-.52-.25H2.4a.45.45 0 0 0-.43.58L3.1 12l-1.13 3.47a.45.45 0 0 0 .43.58h1.03a.65.65 0 0 0 .52-.25L5.6 13.55h4.18l-2.15 6.52a.55.55 0 0 0 .52.73h1.58a.85.85 0 0 0 .72-.4l4.2-6.85h4.7c1.2 0 2.15-.65 2.15-1.55z"/>
+                </svg>
+            </div>
         </div>
 
         <!-- Primary Actions directly below the 3D Logo -->
@@ -954,17 +1001,50 @@
         front.innerHTML = `<svg style="width:100%;height:auto;" viewBox="0 0 460 200" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="EEC Travel — Ethiopian Engineering Corporation 3D Logo"><defs><linearGradient id="eec-cyan-front" x1="20" y1="24" x2="130" y2="154" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#22c1d6"/><stop offset="55%" stop-color="#00a8c6"/><stop offset="100%" stop-color="#088a9e"/></linearGradient><linearGradient id="eec-word-front" x1="160" y1="30" x2="430" y2="145" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="var(--eec-word-stop-1)"/><stop offset="55%" stop-color="var(--eec-word-stop-2)"/><stop offset="100%" stop-color="var(--eec-word-stop-3)"/></linearGradient></defs><rect x="64" y="24" width="22" height="130" rx="4" fill="url(#eec-cyan-front)"/><g class="eec-bar-wave-1"><rect x="64" y="24" width="66" height="20" rx="4.5" fill="url(#eec-cyan-front)" stroke="#6fe3f2" stroke-width="0.75" stroke-opacity="0.7"/></g><g class="eec-bar-wave-2"><rect x="20" y="46" width="66" height="20" rx="4.5" fill="url(#eec-cyan-front)" stroke="#6fe3f2" stroke-width="0.75" stroke-opacity="0.7"/></g><g class="eec-bar-wave-3"><rect x="64" y="68" width="66" height="20" rx="4.5" fill="url(#eec-cyan-front)" stroke="#6fe3f2" stroke-width="0.75" stroke-opacity="0.7"/></g><g class="eec-bar-wave-4"><rect x="20" y="90" width="66" height="20" rx="4.5" fill="url(#eec-cyan-front)" stroke="#6fe3f2" stroke-width="0.75" stroke-opacity="0.7"/></g><g class="eec-bar-wave-5"><rect x="64" y="112" width="66" height="20" rx="4.5" fill="url(#eec-cyan-front)" stroke="#6fe3f2" stroke-width="0.75" stroke-opacity="0.7"/></g><g class="eec-bar-wave-6"><rect x="20" y="134" width="66" height="20" rx="4.5" fill="url(#eec-cyan-front)" stroke="#6fe3f2" stroke-width="0.75" stroke-opacity="0.7"/></g><text x="158" y="136" fill="url(#eec-word-front)" font-family="'Instrument Sans', system-ui, sans-serif" font-weight="800" font-size="132" letter-spacing="-4">EEC</text><text x="164" y="176" fill="url(#eec-cyan-front)" font-family="'Instrument Sans', system-ui, sans-serif" font-weight="700" font-size="34" letter-spacing="6">Travel</text></svg><div class="eec-sheen-bar"></div>`;
         stack.appendChild(front);
 
+        const planeCursor = document.getElementById('eecPlaneCursor');
+        const planeCursorSvg = planeCursor ? planeCursor.querySelector('svg') : null;
+        let lastX = null;
+        let lastY = null;
+        let planeAngle = -35;
+
         stage.addEventListener('mousemove', (e) => {
             const rect = stage.getBoundingClientRect();
-            const x = (e.clientX - rect.left) / rect.width - 0.5;
-            const y = (e.clientY - rect.top) / rect.height - 0.5;
+            const px = e.clientX - rect.left;
+            const py = e.clientY - rect.top;
+            const x = px / rect.width - 0.5;
+            const y = py / rect.height - 0.5;
             const ry = (x * 26).toFixed(1);
             const rx = (-y * 20).toFixed(1);
             rig.style.transform = `rotateY(${ry}deg) rotateX(${rx}deg) scale(1.03)`;
+
+            if (!planeCursor || !planeCursorSvg) return;
+            if (e.target.closest('#themeToggle')) {
+                planeCursor.style.opacity = '0';
+                return;
+            }
+
+            if (lastX !== null && lastY !== null) {
+                const dx = px - lastX;
+                const dy = py - lastY;
+                if (Math.hypot(dx, dy) > 2) {
+                    const target = Math.atan2(dy, dx) * (180 / Math.PI);
+                    const delta = ((target - planeAngle + 540) % 360) - 180;
+                    planeAngle += delta;
+                }
+            }
+            lastX = px;
+            lastY = py;
+
+            planeCursor.style.opacity = '1';
+            planeCursor.style.transform = `translate3d(${px}px, ${py}px, 0)`;
+            planeCursorSvg.style.transform = `rotate(${planeAngle.toFixed(1)}deg)`;
         });
 
         stage.addEventListener('mouseleave', () => {
             rig.style.transform = 'rotateY(0deg) rotateX(0deg) scale(1)';
+            lastX = null;
+            lastY = null;
+            if (planeCursor) planeCursor.style.opacity = '0';
         });
     })();
 
