@@ -295,8 +295,8 @@
             position: absolute;
             left: 50%;
             top: 50%;
-            width: 500px;
-            height: 500px;
+            width: 760px;
+            height: 760px;
             border-radius: 9999px;
             border: 1.5px dashed rgba(34, 193, 214, 0.28);
             transform-style: preserve-3d;
@@ -308,8 +308,8 @@
             position: absolute;
             left: 50%;
             top: 50%;
-            width: 410px;
-            height: 410px;
+            width: 630px;
+            height: 630px;
             border-radius: 9999px;
             border: 1.5px solid rgba(40, 174, 184, 0.24);
             transform-style: preserve-3d;
@@ -327,6 +327,36 @@
             border-radius: 9999px;
             background: #28aeb8;
             box-shadow: 0 0 14px rgba(40, 174, 184, 0.85);
+        }
+
+        .eec-orbit-plane {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            width: 18px;
+            height: 18px;
+            color: #22c1d6;
+            transform: translate(-50%, -50%) rotateX(-52deg);
+            filter: drop-shadow(0 0 8px rgba(34, 193, 214, 0.78));
+            opacity: 0.9;
+        }
+
+        .light-mode .eec-orbit-plane {
+            color: #088a9e;
+            filter: drop-shadow(0 0 6px rgba(8, 138, 158, 0.45));
+        }
+
+        .eec-orbit-plane--reverse {
+            width: 15px;
+            height: 15px;
+            color: #0d97a1;
+            transform: translate(-50%, -50%) rotateX(-48deg) scaleX(-1);
+            filter: drop-shadow(0 0 6px rgba(13, 151, 161, 0.65));
+        }
+
+        .light-mode .eec-orbit-plane--reverse {
+            color: #084c57;
+            filter: drop-shadow(0 0 5px rgba(8, 76, 87, 0.4));
         }
 
         .eec-floor-shadow {
@@ -356,8 +386,8 @@
         @media (max-width: 640px) {
             .eec-stage-frame { min-height: 340px; }
             .eec-3d-scene { height: 220px; }
-            .eec-orbit-ring-1 { width: 340px; height: 340px; }
-            .eec-orbit-ring-2 { width: 280px; height: 280px; }
+            .eec-orbit-ring-1 { width: 460px; height: 460px; }
+            .eec-orbit-ring-2 { width: 390px; height: 390px; }
             .eec-floor-shadow { width: 220px; }
         }
 
@@ -649,8 +679,20 @@
             </svg>
 
             <!-- 3D Orbital Rings & Floor Shadow -->
-            <div class="eec-orbit-ring-1"><span class="eec-orbit-node"></span></div>
-            <div class="eec-orbit-ring-2"><span class="eec-orbit-node" style="background:#084c57; width:8px; height:8px; top:-4px;"></span></div>
+            <div class="eec-orbit-ring-1">
+                <span class="eec-orbit-plane" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="currentColor" class="w-full h-full">
+                        <path d="M21.5 12c0-.9-.95-1.55-2.15-1.55h-4.7l-4.2-6.85a.85.85 0 0 0-.72-.4H8.15a.55.55 0 0 0-.52.73l2.15 6.52H5.6L3.95 8.2a.65.65 0 0 0-.52-.25H2.4a.45.45 0 0 0-.43.58L3.1 12l-1.13 3.47a.45.45 0 0 0 .43.58h1.03a.65.65 0 0 0 .52-.25L5.6 13.55h4.18l-2.15 6.52a.55.55 0 0 0 .52.73h1.58a.85.85 0 0 0 .72-.4l4.2-6.85h4.7c1.2 0 2.15-.65 2.15-1.55z"/>
+                    </svg>
+                </span>
+            </div>
+            <div class="eec-orbit-ring-2">
+                <span class="eec-orbit-plane eec-orbit-plane--reverse" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="currentColor" class="w-full h-full">
+                        <path d="M21.5 12c0-.9-.95-1.55-2.15-1.55h-4.7l-4.2-6.85a.85.85 0 0 0-.72-.4H8.15a.55.55 0 0 0-.52.73l2.15 6.52H5.6L3.95 8.2a.65.65 0 0 0-.52-.25H2.4a.45.45 0 0 0-.43.58L3.1 12l-1.13 3.47a.45.45 0 0 0 .43.58h1.03a.65.65 0 0 0 .52-.25L5.6 13.55h4.18l-2.15 6.52a.55.55 0 0 0 .52.73h1.58a.85.85 0 0 0 .72-.4l4.2-6.85h4.7c1.2 0 2.15-.65 2.15-1.55z"/>
+                    </svg>
+                </span>
+            </div>
             <div class="eec-floor-shadow"></div>
 
             <!-- Extruded 3D Logo Rig -->
