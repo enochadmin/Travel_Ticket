@@ -1,11 +1,11 @@
 <div class="mx-auto max-w-4xl space-y-6">
 
-    <div class="overflow-hidden rounded-2xl border border-gray-100 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-sm">
-        <div class="px-6 py-6 sm:px-8" style="background:linear-gradient(135deg,#0c4a6e 0%,#0ea5e9 55%,#38bdf8 100%);">
-            <p class="text-xs font-semibold uppercase tracking-[0.2em] text-sky-200">Dashboard</p>
+    <div class="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-sm">
+        <div class="px-6 py-6 sm:px-8" style="background:linear-gradient(135deg,#053841 0%,#084c57 55%,#00a8c6 100%);">
+            <p class="text-xs font-semibold uppercase tracking-[0.2em]" style="color:#a5f3fc;">Dashboard</p>
             <h2 class="mt-2 text-2xl font-bold text-white sm:text-3xl">{{ $dashboardTitle }}</h2>
-            <p class="mt-2 text-sm text-sky-100 max-w-2xl">{{ $dashboardSubtitle }}</p>
-            <p class="mt-3 text-sm text-sky-200">
+            <p class="mt-2 text-sm max-w-2xl" style="color:#cffafe;">{{ $dashboardSubtitle }}</p>
+            <p class="mt-3 text-sm" style="color:#ecfeff;">
                 {{ $totalRequests }} total request{{ $totalRequests === 1 ? '' : 's' }} ·
                 Open <span class="font-semibold text-white">Reports</span> in the sidebar for detailed analysis and exports.
             </p>
@@ -13,20 +13,29 @@
     </div>
 
     <div class="grid gap-4 sm:grid-cols-3">
-    <a href="{{ route('travel-requests.index', ['status' => 'approved']) }}"
-       class="group rounded-2xl border border-green-200 bg-green-50 dark:bg-green-950/30 dark:border-green-900 p-6 hover:shadow-lg hover:border-green-300 transition-all duration-200 cursor-pointer">
-            <p class="text-xs font-semibold uppercase tracking-wider text-green-700 dark:text-green-400 group-hover:text-green-800 dark:group-hover:text-green-300">Approved</p>
-            <p class="mt-3 text-4xl font-bold text-green-800 dark:text-green-300">{{ $approved }}</p>
+        <a href="{{ route('travel-requests.index', ['status' => 'approved']) }}"
+           class="group rounded-2xl border border-slate-200 bg-white dark:bg-slate-900 dark:border-slate-700 p-6 hover:shadow-md hover:border-[#00a8c6] dark:hover:border-cyan-500 transition-all duration-200 cursor-pointer">
+            <div class="flex items-center justify-between">
+                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 group-hover:text-[#084c57] dark:group-hover:text-cyan-300">Approved</p>
+                <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
+            </div>
+            <p class="mt-3 text-4xl font-extrabold text-slate-800 dark:text-slate-100 tabular-nums">{{ $approved }}</p>
         </a>
-    <a href="{{ route('travel-requests.index', ['status' => 'pending']) }}"
-       class="group rounded-2xl border border-yellow-200 bg-yellow-50 dark:bg-yellow-950/30 dark:border-yellow-900 p-6 hover:shadow-lg hover:border-yellow-300 transition-all duration-200 cursor-pointer">
-            <p class="text-xs font-semibold uppercase tracking-wider text-yellow-700 dark:text-yellow-400 group-hover:text-yellow-800 dark:group-hover:text-yellow-300">Pending</p>
-            <p class="mt-3 text-4xl font-bold text-yellow-800 dark:text-yellow-300">{{ $pending }}</p>
+        <a href="{{ route('travel-requests.index', ['status' => 'pending']) }}"
+           class="group rounded-2xl border border-slate-200 bg-white dark:bg-slate-900 dark:border-slate-700 p-6 hover:shadow-md hover:border-[#00a8c6] dark:hover:border-cyan-500 transition-all duration-200 cursor-pointer">
+            <div class="flex items-center justify-between">
+                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 group-hover:text-[#084c57] dark:group-hover:text-cyan-300">Pending</p>
+                <span class="h-2 w-2 rounded-full bg-amber-500"></span>
+            </div>
+            <p class="mt-3 text-4xl font-extrabold text-slate-800 dark:text-slate-100 tabular-nums">{{ $pending }}</p>
         </a>
-    <a href="{{ route('travel-requests.index', ['status' => 'rejected']) }}"
-       class="group rounded-2xl border border-red-200 bg-red-50 dark:bg-red-950/30 dark:border-red-900 p-6 hover:shadow-lg hover:border-red-300 transition-all duration-200 cursor-pointer">
-            <p class="text-xs font-semibold uppercase tracking-wider text-red-700 dark:text-red-400 group-hover:text-red-800 dark:group-hover:text-red-300">Rejected</p>
-            <p class="mt-3 text-4xl font-bold text-red-800 dark:text-red-300">{{ $rejected }}</p>
+        <a href="{{ route('travel-requests.index', ['status' => 'rejected']) }}"
+           class="group rounded-2xl border border-slate-200 bg-white dark:bg-slate-900 dark:border-slate-700 p-6 hover:shadow-md hover:border-[#00a8c6] dark:hover:border-cyan-500 transition-all duration-200 cursor-pointer">
+            <div class="flex items-center justify-between">
+                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 group-hover:text-[#084c57] dark:group-hover:text-cyan-300">Rejected</p>
+                <span class="h-2 w-2 rounded-full bg-rose-500"></span>
+            </div>
+            <p class="mt-3 text-4xl font-extrabold text-slate-800 dark:text-slate-100 tabular-nums">{{ $rejected }}</p>
         </a>
     </div>
 
@@ -51,7 +60,7 @@
                 labels: ['Approved', 'Pending', 'Rejected'],
                 datasets: [{
                     data: [{{ $approved }}, {{ $pending }}, {{ $rejected }}],
-                    backgroundColor: ['#10b981', '#f59e0b', '#ef4444'],
+                    backgroundColor: ['#00a8c6', '#f59e0b', '#64748b'],
                     borderColor: isDark ? '#0b1220' : '#ffffff',
                     borderWidth: 3
                 }]

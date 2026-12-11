@@ -23,6 +23,9 @@
 
                 {{-- Search Form --}}
                 <form method="GET" action="{{ route('users.index') }}" class="flex items-center gap-2">
+                    @if(request()->boolean('unassigned'))
+                        <input type="hidden" name="unassigned" value="1">
+                    @endif
                     <input type="text" name="search" value="{{ request('search') }}" placeholder="Search users..."
                         class="flex-1 min-w-0 px-4 py-2.5 rounded-xl border border-gray-200 text-sm focus:border-indigo-500 focus:ring-indigo-500">
                     <button type="submit"
@@ -33,7 +36,7 @@
                         </svg>
                         Search
                     </button>
-                    @if(request('search'))
+                    @if(request('search') || request()->boolean('unassigned'))
                         <a href="{{ route('users.index') }}"
                             class="px-4 py-2.5 rounded-xl border border-gray-200 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition flex-shrink-0">
                             Clear

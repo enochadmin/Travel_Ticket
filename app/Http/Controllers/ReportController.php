@@ -67,6 +67,46 @@ class ReportController extends Controller
             'data' => $cityStats->take(10)->pluck('request_count')->values()->all(),
         ];
 
+        $topCityInsights = null;
+        if ($topCity) {
+            $cityCol = $cityField === 'origin' ? 'origin' : 'destination';
+            $topCityQuery = (clone $query)->where(function ($q) use ($cityField, $cityCol, $topCity) {
+                if ($cityField === 'all') {
+                    $q->where('destination', $topCity->city)->orWhere('origin', $topCity->city);
+                } else {
+                    $q->where($cityCol, $topCity->city);
+                }
+            });
+
+            $topCityRecords = (clone $topCityQuery)->with('project')->get();
+            $topPurposes = $topCityRecords
+                ->pluck('purpose')
+                ->filter()
+                ->countBy()
+                ->sortDesc()
+                ->take(3);
+
+            $topCityProjects = $topCityRecords
+                ->groupBy(fn ($r) => $r->project?->name ?? 'Unassigned')
+                ->map->count()
+                ->sortDesc()
+                ->take(3);
+
+            $monthlyBuckets = collect(range(5, 0))->map(function ($monthsAgo) use ($topCityRecords) {
+                $dt = now()->subMonths($monthsAgo);
+                $count = $topCityRecords->filter(fn ($r) => $r->travel_date && \Carbon\Carbon::parse($r->travel_date)->format('Y-m') === $dt->format('Y-m'))->count();
+                return ['label' => $dt->format('M Y'), 'count' => $count];
+            });
+
+            $topCityInsights = [
+                'share_percent' => $totalRequests > 0 ? round(($topCity->request_count / $totalRequests) * 100, 1) : 0,
+                'top_purposes' => $topPurposes,
+                'top_projects' => $topCityProjects,
+                'monthly_labels' => $monthlyBuckets->pluck('label')->values()->all(),
+                'monthly_counts' => $monthlyBuckets->pluck('count')->values()->all(),
+            ];
+        }
+
         $projects = $this->projectsForFilters();
         $filters = array_merge($this->reportFilters($request), ['city_field' => $cityField]);
         $scopeLabel = $this->scopeLabel();
@@ -78,6 +118,7 @@ class ReportController extends Controller
             'filters',
             'totalRequests',
             'topCity',
+            'topCityInsights',
             'cityField',
             'scopeLabel'
         ));
@@ -96,6 +137,67 @@ class ReportController extends Controller
             'data' => $projectStats->take(10)->pluck('request_count')->values()->all(),
         ];
 
+        $topProjectInsights = null;
+        if ($topProject && $topProject->project_id) {
+            $topRecords = (clone $query)
+                ->where('project_id', $topProject->project_id)
+                ->with('user')
+                ->get();
+
+            $byMonth = $topRecords
+                ->filter(fn ($r) => !empty($r->travel_date))
+                ->groupBy(fn ($r) => \Carbon\Carbon::parse($r->travel_date)->format('Y-m'))
+                ->sortKeys();
+
+            $monthlyLabels = $byMonth->keys()->map(fn ($ym) => \Carbon\Carbon::createFromFormat('Y-m', $ym)->format('M Y'))->values()->all();
+            $monthlyCounts = $byMonth->map->count()->values()->all();
+
+            $peakMonthEntry = $byMonth->sortByDesc->count()->first();
+            $peakMonthKey = $byMonth->sortByDesc->count()->keys()->first();
+            $peakMonthLabel = $peakMonthKey
+                ? \Carbon\Carbon::createFromFormat('Y-m', $peakMonthKey)->format('F Y')
+                : '—';
+            $peakMonthCount = $peakMonthEntry ? $peakMonthEntry->count() : 0;
+
+            $byDate = $topRecords
+                ->filter(fn ($r) => !empty($r->travel_date))
+                ->groupBy(fn ($r) => \Carbon\Carbon::parse($r->travel_date)->format('Y-m-d'))
+                ->sortByDesc->count();
+            $peakDateKey = $byDate->keys()->first();
+            $peakDateLabel = $peakDateKey ? \Carbon\Carbon::parse($peakDateKey)->format('M d, Y') : '—';
+            $peakDateCount = $peakDateKey ? $byDate->first()->count() : 0;
+
+            $topDestinations = $topRecords
+                ->pluck('destination')
+                ->filter()
+                ->countBy()
+                ->sortDesc()
+                ->take(4);
+
+            $topPurposes = $topRecords
+                ->pluck('purpose')
+                ->filter()
+                ->countBy()
+                ->sortDesc()
+                ->take(3);
+
+            $topProjectInsights = [
+                'share_percent' => $totalRequests > 0 ? round(($topProject->request_count / $totalRequests) * 100, 1) : 0,
+                'approval_rate' => $topProject->request_count > 0 ? round(($topProject->approved_count / $topProject->request_count) * 100, 1) : 0,
+                'national_count' => $topRecords->where('flight_type', 'national')->count(),
+                'international_count' => $topRecords->where('flight_type', 'international')->count(),
+                'on_behalf_count' => $topRecords->where('is_on_behalf', true)->count(),
+                'peak_month_label' => $peakMonthLabel,
+                'peak_month_count' => $peakMonthCount,
+                'peak_date_label' => $peakDateLabel,
+                'peak_date_count' => $peakDateCount,
+                'monthly_labels' => $monthlyLabels,
+                'monthly_counts' => $monthlyCounts,
+                'top_destinations' => $topDestinations,
+                'top_purposes' => $topPurposes,
+            ];
+        }
+
         $projects = $this->projectsForFilters();
         $filters = $this->reportFilters($request);
         $scopeLabel = $this->scopeLabel();
@@ -107,6 +209,7 @@ class ReportController extends Controller
             'filters',
             'totalRequests',
             'topProject',
+            'topProjectInsights',
             'scopeLabel'
         ));
     }

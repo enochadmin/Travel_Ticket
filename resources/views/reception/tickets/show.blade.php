@@ -1,217 +1,222 @@
 <x-app-layout>
-    <x-slot name="pageTitle">Approved Ticket Details</x-slot>
+    <x-slot name="pageTitle">{{ $ticket->archived_at ? 'Archived Ticket #' . $ticket->id : 'Approved Ticket #' . $ticket->id }}</x-slot>
 
     @php
         $travelDate = $ticket->travel_date ? \Illuminate\Support\Carbon::parse($ticket->travel_date) : null;
         $returnDate = $ticket->return_date ? \Illuminate\Support\Carbon::parse($ticket->return_date) : null;
         $submittedAt = $ticket->created_at ? $ticket->created_at->copy() : null;
+        $archivedAt = $ticket->archived_at ? \Illuminate\Support\Carbon::parse($ticket->archived_at) : null;
+        $isArchived = (bool) $archivedAt || request()->query('from') === 'archived';
         $tripLength = $travelDate
             ? ($returnDate ? $travelDate->diffInDays($returnDate) + 1 : 1)
             : null;
         $passengerCount = (int) ($ticket->passenger_count ?? 1);
+        $travelerName = $ticket->primaryTravelerName();
+        $travelerInitials = collect(explode(' ', trim($travelerName)))
+            ->filter()
+            ->take(2)
+            ->map(fn ($p) => mb_strtoupper(mb_substr($p, 0, 1)))
+            ->implode('') ?: 'TR';
+
         $approvalItems = [
             [
                 'label' => 'Requested',
                 'person' => $ticket->user?->name ?? 'Unknown requester',
-                'role' => 'Requester',
-                'status' => 'Completed',
-                'time' => $submittedAt?->format('M d, Y \a\t h:i A') ?? 'Not available',
-                'tone' => 'sky',
+                'role' => $ticket->is_on_behalf ? 'Booked on behalf of ' . $travelerName : 'Requester',
+                'status' => 'Submitted',
+                'time' => $submittedAt?->format('M d, Y • h:i A') ?? 'Not available',
+                'dot' => 'bg-[#00a8c6]',
+                'pill' => 'bg-cyan-50 text-[#084c57] dark:bg-cyan-950/50 dark:text-cyan-300',
             ],
             [
                 'label' => 'PM Approval',
                 'person' => $ticket->pm?->name ?? 'Not recorded',
                 'role' => 'Project Manager',
-                'status' => $ticket->pm ? 'Approved' : 'Pending record',
-                'time' => $ticket->pm_approved_at?->format('M d, Y \a\t h:i A') ?? 'Approval time not recorded',
-                'tone' => $ticket->pm ? 'emerald' : 'slate',
+                'status' => $ticket->pm ? 'Approved' : 'Skipped / N/A',
+                'time' => $ticket->pm_approved_at?->format('M d, Y • h:i A') ?? 'Approval time not recorded',
+                'dot' => $ticket->pm ? 'bg-emerald-500' : 'bg-slate-400',
+                'pill' => $ticket->pm ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400',
             ],
             [
                 'label' => 'Director Approval',
                 'person' => $ticket->hod?->name ?? 'Not recorded',
                 'role' => 'Commercial Director',
                 'status' => $ticket->hod ? 'Approved' : 'Pending record',
-                'time' => $ticket->hod_approved_at?->format('M d, Y \\a\\t h:i A') ?? 'Approval time not recorded',
-                'tone' => $ticket->hod ? 'emerald' : 'slate',
+                'time' => $ticket->hod_approved_at?->format('M d, Y • h:i A') ?? 'Approval time not recorded',
+                'dot' => $ticket->hod ? 'bg-emerald-500' : 'bg-slate-400',
+                'pill' => $ticket->hod ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400',
             ],
         ];
 
         $routeParams = request()->query();
-        $backRoute = request()->query('from') === 'archived'
+        $backRoute = $isArchived
             ? route('reception.tickets.archived', $routeParams)
             : route('reception.tickets.index', $routeParams);
     @endphp
 
-    <div x-data="{ processModal: false, bookModal: false, rejectModal: false }">
-    <div class="mx-auto max-w-7xl space-y-8">
-        <!-- Hero Header -->
-        <section class="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl">
-            <div class="relative px-8 py-10 lg:px-12" 
-                 style="background: linear-gradient(135deg, #0f172a 0%, #164e63 50%, #67e8f9 100%);">
-                <div class="absolute inset-0 opacity-10" 
-                     style="background-image: radial-gradient(circle at 30% 20%, white 0%, transparent 40%), 
-                            radial-gradient(circle at 80% 70%, #a5f3fc 0%, transparent 50%);"></div>
-                
-                <div class="relative flex flex-col lg:flex-row lg:items-start lg:justify-between gap-8">
-                    <!-- Left Content -->
-                    <div class="max-w-2xl">
-                        <div class="flex flex-wrap items-center gap-3 mb-6">
-                            <span class="inline-flex items-center rounded-2xl bg-white/20 px-4 py-1.5 text-xs font-semibold uppercase tracking-widest text-white ring-1 ring-white/30">
-                                Reception
-                            </span>
-                            <span class="inline-flex items-center rounded-2xl bg-emerald-400/30 px-4 py-1.5 text-xs font-semibold uppercase tracking-widest text-emerald-100 ring-1 ring-emerald-200/40">
-                                ✅ Fully Approved
-                            </span>
-                        </div>
+    <div x-data="{ processModal: false, bookModal: false, rejectModal: false }" class="max-w-5xl mx-auto space-y-6">
 
-                        <h1 class="text-4xl lg:text-5xl font-black tracking-tighter text-white leading-none">
-                            {{ $ticket->origin ?: 'Origin' }} → {{ $ticket->destination ?: 'Destination' }}
-                        </h1>
-                        
-                        <div class="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-4">
-                            <div class="bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-5 text-white">
-                                <div class="text-xs uppercase tracking-widest text-cyan-200 mb-1">Travel Date</div>
-                                <div class="text-2xl font-semibold">{{ $travelDate?->format('d M Y') ?? '—' }}</div>
-                                <div class="text-sm text-cyan-100/80 mt-1">{{ $travelDate?->format('l') ?? '' }}</div>
-                            </div>
-                            <div class="bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-5 text-white">
-                                <div class="text-xs uppercase tracking-widest text-cyan-200 mb-1">Return</div>
-                                <div class="text-2xl font-semibold">{{ $returnDate?->format('d M Y') ?? 'Open' }}</div>
-                                <div class="text-sm text-cyan-100/80 mt-1">{{ $returnDate?->format('l') ?? 'One-way' }}</div>
-                            </div>
-                            <div class="bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-5 text-white">
-                                <div class="text-xs uppercase tracking-widest text-cyan-200 mb-1">Passengers</div>
-                                <div class="text-2xl font-semibold">{{ $passengerCount }}</div>
-                                <div class="text-sm text-cyan-100/80 mt-1">{{ $tripLength ?? '—' }} day trip</div>
-                            </div>
-                        </div>
+        {{-- Boarding-Pass Hero Card --}}
+        <section class="rounded-2xl overflow-hidden shadow-sm border border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-900">
+            <div class="px-6 py-6 sm:px-8 text-white" style="background: linear-gradient(135deg, #053841 0%, #084c57 58%, #00a8c6 100%);">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="px-2.5 py-1 rounded-lg bg-white/15 text-xs font-mono font-bold text-cyan-100">
+                            Ticket #{{ $ticket->id }}
+                        </span>
+                        <span class="px-2.5 py-1 rounded-lg bg-white/15 text-xs font-semibold text-white capitalize">
+                            {{ $ticket->flight_type ?? 'national' }}
+                        </span>
+                        @if($ticket->is_on_behalf)
+                            <span class="px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 text-xs font-bold">
+                                On Behalf
+                            </span>
+                        @endif
                     </div>
 
-                    <!-- Ticket Snapshot -->
-                    <div class="w-full lg:w-80 bg-white/10 backdrop-blur-xl border border-white/20 rounded-3xl p-7 text-white shadow-2xl">
-                        <div class="flex justify-between items-start mb-6">
-                            <div>
-                                <div class="uppercase text-xs tracking-[0.125em] text-cyan-200">Ticket ID</div>
-                                <div class="text-4xl font-black text-white">#{{ $ticket->id }}</div>
-                            </div>
-                            <div class="px-4 py-2 bg-emerald-500/20 text-emerald-100 text-xs font-semibold rounded-2xl ring-1 ring-emerald-400/30">
-                                Ready
-                            </div>
-                        </div>
+                    @if($isArchived)
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white/15 text-white border border-white/25">
+                            <span class="w-1.5 h-1.5 rounded-full bg-cyan-300"></span>
+                            Archived • Processed
+                        </span>
+                    @else
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/25 text-emerald-100 border border-emerald-300/30">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-300"></span>
+                            Approved • Ready to Process
+                        </span>
+                    @endif
+                </div>
 
-                        <div class="space-y-4 text-sm">
-                            <div class="flex justify-between">
-                                <span class="text-cyan-100/80">Project</span>
-                                <span class="font-medium text-right">{{ $ticket->project?->name ?? '—' }}</span>
-                            </div>
-                            <div class="flex justify-between">
-                                <span class="text-cyan-100/80">Flight</span>
-                                <span class="font-medium">{{ ucfirst($ticket->flight_type ?? 'national') }}</span>
-                            </div>
-                            <div class="flex justify-between">
-                                <span class="text-cyan-100/80">Submitted</span>
-                                <span class="font-medium">{{ $submittedAt?->format('M d, Y') ?? '—' }}</span>
-                            </div>
-                            <div class="flex justify-between pt-3 border-t border-white/20">
-                                <span class="text-cyan-100/80">Requester</span>
-                                <span class="font-medium">{{ $ticket->user?->name ?? 'Unknown' }}</span>
-                            </div>
-                        </div>
+                {{-- Route Title --}}
+                <div class="flex flex-wrap items-center gap-3 text-2xl sm:text-3xl font-extrabold tracking-tight">
+                    <span>{{ $ticket->origin ?: 'Origin' }}</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-cyan-300 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M17 8l4 4m0 0l-4 4m4-4H3" />
+                    </svg>
+                    <span>{{ $ticket->destination ?: 'Destination' }}</span>
+                </div>
+
+                {{-- Consistent 3-Metric Strip --}}
+                <div class="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="rounded-xl bg-white/10 border border-white/15 px-4 py-3">
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-cyan-200">Departure</p>
+                        <p class="text-sm font-bold text-white mt-0.5">{{ $travelDate?->format('M d, Y') ?? '—' }}</p>
+                    </div>
+                    <div class="rounded-xl bg-white/10 border border-white/15 px-4 py-3">
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-cyan-200">Return</p>
+                        <p class="text-sm font-bold text-white mt-0.5">{{ $returnDate?->format('M d, Y') ?? 'One-way' }}</p>
+                    </div>
+                    <div class="rounded-xl bg-white/10 border border-white/15 px-4 py-3">
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-cyan-200">Passengers</p>
+                        <p class="text-sm font-bold text-white mt-0.5">{{ $passengerCount }} {{ \Illuminate\Support\Str::plural('traveler', $passengerCount) }}{{ $tripLength ? ' • ' . $tripLength . 'd' : '' }}</p>
                     </div>
                 </div>
             </div>
+
+            @if($ticket->is_on_behalf)
+                <div class="px-6 py-3 bg-amber-50/90 dark:bg-amber-950/30 border-b border-amber-200/80 dark:border-amber-800/60 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div class="flex items-center gap-2 text-amber-900 dark:text-amber-200">
+                        <span class="px-2 py-0.5 rounded font-bold bg-amber-200/80 dark:bg-amber-800/70 text-amber-900 dark:text-amber-100">DELEGATED</span>
+                        <span>Traveler: <strong class="font-bold">{{ $ticket->traveler_name }}</strong>
+                            @if($ticket->traveler_department)
+                                <span class="text-amber-700 dark:text-amber-300">({{ $ticket->traveler_department }})</span>
+                            @endif
+                        </span>
+                    </div>
+                    <span class="text-amber-700 dark:text-amber-300 font-medium">Booked by {{ $ticket->user?->name ?? 'Unknown' }}</span>
+                </div>
+            @endif
         </section>
 
-        <div class="grid gap-8 lg:grid-cols-12">
-            <!-- Main Content -->
-            <div class="lg:col-span-7 space-y-8">
-                <!-- Trip Details -->
-                <section class="bg-white rounded-3xl border border-slate-100 shadow-sm p-8">
-                    <div class="flex items-center justify-between mb-6">
-                        <div>
-                            <span class="text-teal-600 uppercase text-xs font-semibold tracking-widest">Trip Details</span>
-                            <h2 class="text-2xl font-semibold text-slate-900 mt-1">Key Information</h2>
-                        </div>
-                    </div>
+        {{-- Main 2-Column Content --}}
+        <div class="grid gap-6 lg:grid-cols-12 items-start">
 
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {{-- Left Column: Trip Details, Travelers, Purpose & Approval Trail --}}
+            <div class="lg:col-span-7 space-y-5">
+
+                {{-- Structured Trip Details --}}
+                <section class="bg-white dark:bg-slate-900 rounded-2xl border border-gray-100 dark:border-slate-800 shadow-sm overflow-hidden">
+                    <div class="px-6 py-4 border-b border-gray-100 dark:border-slate-800">
+                        <h3 class="text-sm font-bold text-gray-800 dark:text-slate-100">Trip Information</h3>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-gray-100 dark:divide-slate-800">
                         @foreach ([
-                            ['label' => 'Origin', 'value' => $ticket->origin ?? 'Not provided', 'icon' => 'M17.657 16.657L13.414 12l4.243-4.243m0 8.486H9m8.657 0A8 8 0 1112 4a8 8 0 015.657 12.657z'],
-                            ['label' => 'Destination', 'value' => $ticket->destination ?? 'Not provided', 'icon' => 'M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 01.553-.894L9 2m0 18l6-3m-6 3V2m6 15l6 3m-6-3V6m6 14V8m0 12l-6-3'],
-                            ['label' => 'Travel Date', 'value' => $travelDate?->format('d M Y') ?? '—', 'icon' => 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z'],
-                            ['label' => 'Return Date', 'value' => $returnDate?->format('d M Y') ?? 'One-way', 'icon' => 'M8 7V3m8 4V3m-4 8v4m-2-2h4m7 2a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h14a2 2 0 012 2v12z'],
-                            ['label' => 'Passengers', 'value' => $passengerCount . ' traveler' . ($passengerCount > 1 ? 's' : ''), 'icon' => 'M17 20h5V18a4 4 0 00-5-3.874M9 20H4V18a4 4 0 015-3.874M9 20h6m-6 0v-2a3 3 0 013-3h0a3 3 0 013 3v2m-6 0a3 3 0 11-6 0 3 3 0 016 0zm12 0a3 3 0 11-6 0 3 3 0 016 0zM9 7a3 3 0 116 0 3 3 0 01-6 0z'],
-                            ['label' => 'Flight Type', 'value' => ucfirst($ticket->flight_type ?? 'national'), 'icon' => 'M10.18 9l-2.03 4.06-4.06 2.03a1 1 0 000 1.82l4.06 2.03 2.03 4.06a1 1 0 001.82 0l2.03-4.06 4.06-2.03a1 1 0 000-1.82l-4.06-2.03-2.03-4.06a1 1 0 00-1.82 0z'],
-                        ] as $detail)
-                            <div class="flex gap-4 bg-slate-50 rounded-2xl p-5 border border-slate-100">
-                                <div class="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-2xl bg-white shadow">
-                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $detail['icon'] }}" />
-                                    </svg>
-                                </div>
-                                <div>
-                                    <p class="text-xs uppercase font-medium text-slate-500 tracking-wider">{{ $detail['label'] }}</p>
-                                    <p class="font-semibold text-slate-900 text-[17px] leading-tight mt-1">{{ $detail['value'] }}</p>
-                                </div>
+                            ['label' => 'Project', 'value' => $ticket->project?->name ?? 'Unassigned'],
+                            ['label' => 'Project Code', 'value' => $ticket->project?->project_code ?? '—', 'mono' => true],
+                            ['label' => 'Contact Phone', 'value' => $ticket->phone_number ?: ($ticket->user?->phone ?: 'Not provided')],
+                            ['label' => 'Origin', 'value' => $ticket->origin ?? '—'],
+                            ['label' => 'Destination', 'value' => $ticket->destination ?? '—'],
+                            ['label' => 'Flight Scope', 'value' => ucfirst($ticket->flight_type ?? 'national')],
+                            ['label' => 'Submitted', 'value' => $submittedAt?->format('M d, Y • h:i A') ?? '—'],
+                            ['label' => 'Trip Length', 'value' => $tripLength ? $tripLength . ' ' . \Illuminate\Support\Str::plural('day', $tripLength) : '—'],
+                        ] as $item)
+                            <div class="px-6 py-3.5 border-b border-gray-100 dark:border-slate-800">
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-gray-400">{{ $item['label'] }}</p>
+                                <p class="text-sm font-semibold text-gray-800 dark:text-slate-100 mt-0.5 {{ !empty($item['mono']) ? 'font-mono' : '' }}">{{ $item['value'] }}</p>
                             </div>
                         @endforeach
                     </div>
+
+                    <div class="p-6 space-y-4">
+                        <div>
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-1.5">Purpose / Justification</p>
+                            <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700/70 px-4 py-3 text-sm font-medium text-gray-800 dark:text-slate-100 leading-relaxed">
+                                {{ $ticket->purpose ?: 'No purpose statement provided.' }}
+                            </div>
+                        </div>
+
+                        <div>
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-[#084c57] dark:text-cyan-400 mb-1.5 flex items-center gap-1.5">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z" />
+                                </svg>
+                                Remarks / Additional Notes
+                            </p>
+                            <div class="rounded-xl {{ $ticket->remarks ? 'bg-cyan-50/75 dark:bg-cyan-950/35 border border-cyan-200/80 dark:border-cyan-800/60 text-gray-800 dark:text-slate-100 font-medium' : 'bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 text-gray-400 italic' }} px-4 py-3.5 text-sm leading-relaxed">
+                                {{ $ticket->remarks ?: 'No remarks provided.' }}
+                            </div>
+                        </div>
+                    </div>
                 </section>
 
+                {{-- All Travelers --}}
                 @include('travel_requests._passengers_display', [
                     'travelRequest' => $ticket,
-                    'wrapperClass' => 'bg-white rounded-3xl border border-slate-100 shadow-sm p-8',
+                    'wrapperClass' => 'bg-white dark:bg-slate-900 rounded-2xl border border-gray-100 dark:border-slate-800 shadow-sm p-6',
                     'sectionTitle' => 'All Travelers',
                 ])
 
-                <!-- Approval Trail -->
-                <section class="bg-white rounded-3xl border border-slate-100 shadow-sm p-8">
-                    <div class="flex items-center justify-between mb-6">
-                        <div>
-                            <span class="text-teal-600 uppercase text-xs font-semibold tracking-widest">Process Flow</span>
-                            <h2 class="text-2xl font-semibold text-slate-900 mt-1">Approval Trail</h2>
-                        </div>
-                        <span class="px-5 py-2 text-emerald-700 bg-emerald-100 rounded-3xl text-sm font-medium">Cleared for Booking</span>
+                {{-- Approval Trail --}}
+                <section class="bg-white dark:bg-slate-900 rounded-2xl border border-gray-100 dark:border-slate-800 shadow-sm overflow-hidden">
+                    <div class="px-6 py-4 border-b border-gray-100 dark:border-slate-800 flex items-center justify-between">
+                        <h3 class="text-sm font-bold text-gray-800 dark:text-slate-100">Approval Trail</h3>
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
+                            Cleared
+                        </span>
                     </div>
-
-                    <div class="space-y-6">
+                    <div class="p-6 space-y-5">
                         @foreach ($approvalItems as $index => $item)
-                            @php
-                                $toneClasses = [
-                                    'sky' => 'bg-sky-100 text-sky-700',
-                                    'emerald' => 'bg-emerald-100 text-emerald-700',
-                                    'slate' => 'bg-slate-100 text-slate-600',
-                                ][$item['tone']];
-                                $dotClasses = [
-                                    'sky' => 'bg-sky-500',
-                                    'emerald' => 'bg-emerald-500',
-                                    'slate' => 'bg-slate-400',
-                                ][$item['tone']];
-                            @endphp
-                            <div class="flex gap-6">
-                                <!-- Timeline Dot -->
+                            <div class="flex gap-4">
                                 <div class="flex flex-col items-center">
-                                    <div class="flex h-9 w-9 items-center justify-center rounded-2xl {{ $dotClasses }} text-white font-semibold shadow-inner">
+                                    <div class="flex h-7 w-7 items-center justify-center rounded-full {{ $item['dot'] }} text-white text-xs font-bold flex-shrink-0">
                                         {{ $index + 1 }}
                                     </div>
                                     @if (!$loop->last)
-                                        <div class="w-px h-8 bg-slate-200 mt-3"></div>
+                                        <div class="w-px flex-1 bg-gray-200 dark:bg-slate-700 mt-2"></div>
                                     @endif
                                 </div>
-
-                                <!-- Content -->
-                                <div class="flex-1 pt-1">
-                                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <div class="flex-1 pb-1">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
                                         <div>
-                                            <div class="uppercase text-xs text-slate-500 font-medium">{{ $item['label'] }}</div>
-                                            <div class="font-semibold text-lg text-slate-900">{{ $item['person'] }}</div>
-                                            <div class="text-sm text-slate-500">{{ $item['role'] }}</div>
+                                            <p class="text-[11px] font-bold uppercase tracking-wider text-gray-400">{{ $item['label'] }}</p>
+                                            <p class="text-sm font-bold text-gray-800 dark:text-slate-100">{{ $item['person'] }}</p>
+                                            <p class="text-xs text-gray-500 dark:text-slate-400">{{ $item['role'] }}</p>
                                         </div>
-                                        <span class="inline-flex items-center px-5 py-1.5 text-sm font-medium rounded-3xl {{ $toneClasses }}">
+                                        <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold {{ $item['pill'] }}">
                                             {{ $item['status'] }}
                                         </span>
                                     </div>
-                                    <p class="text-sm text-slate-500 mt-2">{{ $item['time'] }}</p>
+                                    <p class="text-xs text-gray-400 mt-1">{{ $item['time'] }}</p>
                                 </div>
                             </div>
                         @endforeach
@@ -219,148 +224,169 @@
                 </section>
             </div>
 
-            <!-- Sidebar -->
-            <div class="lg:col-span-5 space-y-8">
-                <!-- Requester & Project -->
-                <section class="bg-white rounded-3xl border border-slate-100 shadow-sm p-8">
-                    <span class="uppercase text-xs font-semibold tracking-widest text-teal-600">Team</span>
-                    <h2 class="text-2xl font-semibold text-slate-900 mt-1">Requester &amp; Project</h2>
+            {{-- Right Column: Traveler Contact, Archive Record, Actions --}}
+            <div class="lg:col-span-5 space-y-5">
 
-                    <div class="mt-7 space-y-6">
-                        <div class="rounded-2xl border border-slate-100 bg-slate-50 p-6">
-                            <div class="uppercase text-xs tracking-widest text-slate-500">Requester</div>
-                            <div class="font-semibold text-xl mt-2">{{ $ticket->user?->name ?? 'Unknown' }}</div>
-                            <div class="text-slate-600 text-sm mt-1">{{ $ticket->user?->email ?? '—' }}</div>
+                {{-- Traveler & Contact Card --}}
+                <section class="bg-white dark:bg-slate-900 rounded-2xl border border-gray-100 dark:border-slate-800 shadow-sm p-6 space-y-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-full flex items-center justify-center text-white text-sm font-bold flex-shrink-0"
+                            style="background: linear-gradient(135deg,#053841,#00a8c6);">
+                            {{ $travelerInitials }}
                         </div>
-
-                        <div class="grid grid-cols-2 gap-4">
-                            <div class="rounded-2xl border border-slate-100 p-6">
-                                <div class="uppercase text-xs tracking-widest text-slate-500">Project</div>
-                                <div class="font-semibold mt-3 text-slate-900">{{ $ticket->project?->name ?? 'Unassigned' }}</div>
-                            </div>
-                            <div class="rounded-2xl border border-slate-100 p-6">
-                                <div class="uppercase text-xs tracking-widest text-slate-500">Submitted</div>
-                                <div class="font-semibold mt-3 text-slate-900">{{ $submittedAt?->format('M d, Y') }}</div>
-                                <div class="text-xs text-slate-500">{{ $submittedAt?->format('h:i A') }}</div>
-                            </div>
+                        <div class="min-w-0">
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-gray-400">
+                                {{ $ticket->is_on_behalf ? 'Delegated Traveler' : 'Requester' }}
+                            </p>
+                            <p class="text-sm font-bold text-gray-800 dark:text-slate-100 truncate">{{ $travelerName }}</p>
+                            <p class="text-xs text-gray-500 dark:text-slate-400 truncate">{{ $ticket->user?->email ?? '—' }}</p>
                         </div>
                     </div>
-                </section>
 
-                <!-- Purpose -->
-                <section class="bg-white rounded-3xl border border-slate-100 shadow-sm p-8">
-                    <span class="uppercase text-xs font-semibold tracking-widest text-teal-600">Purpose</span>
-                    <h2 class="text-2xl font-semibold text-slate-900 mt-1">Why this trip?</h2>
-                    <div class="mt-6 text-slate-600 leading-relaxed bg-slate-50 border border-dashed border-slate-200 rounded-2xl p-7 min-h-[140px]">
-                        {{ $ticket->purpose ?: 'No purpose statement provided.' }}
+                    @php $contactPhone = $ticket->phone_number ?: $ticket->user?->phone; @endphp
+                    <div class="rounded-xl bg-cyan-50/70 dark:bg-cyan-950/30 border border-cyan-200/70 dark:border-cyan-800/60 px-4 py-3 flex items-center justify-between gap-2">
+                        <div>
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-[#084c57] dark:text-cyan-300">Contact Phone</p>
+                            <p class="text-sm font-bold text-gray-900 dark:text-slate-100 mt-0.5">{{ $contactPhone ?: 'Not provided' }}</p>
+                        </div>
+                        @if($contactPhone)
+                            <a href="tel:{{ $contactPhone }}"
+                                class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-cyan-200 dark:border-cyan-800 text-xs font-semibold text-[#084c57] dark:text-cyan-300 hover:bg-cyan-100 transition">
+                                Call
+                            </a>
+                        @endif
                     </div>
                 </section>
 
-                @if($ticket->remarks)
-                <!-- Remarks -->
-                <section class="bg-white rounded-3xl border border-slate-100 shadow-sm p-8">
-                    <span class="uppercase text-xs font-semibold tracking-widest text-teal-600">Remarks</span>
-                    <h2 class="text-2xl font-semibold text-slate-900 mt-1">Additional Notes</h2>
-                    <div class="mt-6 text-slate-600 leading-relaxed bg-slate-50 border border-dashed border-slate-200 rounded-2xl p-7 min-h-[140px]">
-                        {{ $ticket->remarks }}
-                    </div>
-                </section>
+                {{-- Archive Metadata (shown for Archived Tickets) --}}
+                @if($isArchived)
+                    <section class="bg-white dark:bg-slate-900 rounded-2xl border border-gray-100 dark:border-slate-800 shadow-sm p-6 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-sm font-bold text-gray-800 dark:text-slate-100">Archive Record</h3>
+                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                                Completed
+                            </span>
+                        </div>
+                        <dl class="space-y-2 text-xs">
+                            <div class="flex justify-between gap-2">
+                                <dt class="text-gray-400">Archived Date</dt>
+                                <dd class="font-semibold text-gray-800 dark:text-slate-100">{{ $archivedAt?->format('M d, Y • h:i A') ?? '—' }}</dd>
+                            </div>
+                            <div class="flex justify-between gap-2">
+                                <dt class="text-gray-400">Processed By</dt>
+                                <dd class="font-semibold text-gray-800 dark:text-slate-100">{{ $ticket->archivedBy?->name ?? 'System' }}</dd>
+                            </div>
+                        </dl>
+                    </section>
                 @endif
 
-                <!-- Actions -->
-                <section class="bg-white rounded-3xl border border-slate-100 shadow-sm p-8">
-                    <span class="uppercase text-xs font-semibold tracking-widest text-teal-600">Actions</span>
-                    <h2 class="text-2xl font-semibold text-slate-900 mt-1">Next Steps</h2>
-                    <p class="text-slate-600 mt-2 text-[15px]">This ticket is fully approved and ready for processing.</p>
+                {{-- Reception Actions Card --}}
+                <section class="bg-white dark:bg-slate-900 rounded-2xl border border-gray-100 dark:border-slate-800 shadow-sm p-6 space-y-4">
+                    <div>
+                        <h3 class="text-sm font-bold text-gray-800 dark:text-slate-100">
+                            {{ $isArchived ? 'Ticket Export & Navigation' : 'Reception Actions' }}
+                        </h3>
+                        <p class="text-xs text-gray-500 dark:text-slate-400 mt-0.5">
+                            {{ $isArchived ? 'This ticket has already been processed and archived.' : 'This ticket is fully approved and ready for processing.' }}
+                        </p>
+                    </div>
 
-                    <div class="mt-8 flex flex-col gap-3">
-                        <button type="button" @click="processModal = true"
-                                class="w-full py-4 bg-emerald-600 hover:bg-emerald-700 transition-colors text-white font-semibold rounded-2xl flex items-center justify-center gap-2 text-base">
-                            <span>Process &amp; Archive</span>
-                        </button>
+                    <div class="space-y-2.5">
+                        @if(!$isArchived)
+                            <button type="button" @click="processModal = true"
+                                class="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-xl shadow-sm transition">
+                                Process &amp; Archive
+                            </button>
 
-                        <button type="button" @click="bookModal = true"
-                                class="w-full py-4 bg-indigo-600 hover:bg-indigo-700 transition-colors text-white font-semibold rounded-2xl flex items-center justify-center gap-2 text-base">
-                            <span>Process &amp; Create Booking</span>
-                        </button>
+                            <button type="button" @click="bookModal = true"
+                                class="w-full py-2.5 px-4 text-white text-sm font-bold rounded-xl shadow-sm hover:opacity-95 transition"
+                                style="background: linear-gradient(135deg,#053841,#00a8c6);">
+                                Process &amp; Create Booking
+                            </button>
 
-                        <button type="button" @click="rejectModal = true"
-                                class="w-full py-4 bg-red-600 hover:bg-red-700 transition-colors text-white font-semibold rounded-2xl flex items-center justify-center gap-2 text-base">
-                            <span>Reject Ticket</span>
-                        </button>
-
-                        <div class="flex gap-3 pt-2">
-                            <a href="{{ $backRoute }}" 
-                               class="flex-1 py-4 border border-slate-300 hover:bg-slate-50 transition-colors text-slate-700 font-semibold rounded-2xl text-center">
-                                Back
+                            <button type="button" @click="rejectModal = true"
+                                class="w-full py-2.5 px-4 border border-rose-200 dark:border-rose-800/70 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/50 text-rose-700 dark:text-rose-300 text-sm font-bold rounded-xl transition">
+                                Reject Ticket
+                            </button>
+                        @else
+                            <a href="{{ route('reception.tickets.export', ['archived' => 1, 'ticket_id' => $ticket->id]) }}"
+                                class="block w-full text-center py-2.5 px-4 text-white text-sm font-bold rounded-xl shadow-sm hover:opacity-95 transition"
+                                style="background: linear-gradient(135deg,#053841,#00a8c6);">
+                                Download Ticket CSV
                             </a>
-                            <a href="{{ route('reception.tickets.index') }}" 
-                               class="flex-1 py-4 border border-slate-300 hover:bg-slate-50 transition-colors text-slate-700 font-semibold rounded-2xl text-center">
-                                All Tickets
+                        @endif
+
+                        <div class="grid grid-cols-2 gap-2.5 pt-1">
+                            <a href="{{ $backRoute }}"
+                                class="py-2.5 px-3 border border-gray-200 dark:border-slate-700 hover:bg-gray-50 dark:hover:bg-slate-800 text-gray-700 dark:text-slate-300 text-xs font-semibold rounded-xl text-center transition">
+                                ← Back
+                            </a>
+                            <a href="{{ route('reception.tickets.index') }}"
+                                class="py-2.5 px-3 border border-gray-200 dark:border-slate-700 hover:bg-gray-50 dark:hover:bg-slate-800 text-gray-700 dark:text-slate-300 text-xs font-semibold rounded-xl text-center transition">
+                                Approved Queue
                             </a>
                         </div>
                     </div>
                 </section>
             </div>
         </div>
-    </div>
 
-    <!-- Modals (unchanged) -->
-    <div x-show="processModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60">
-        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md p-8" @click.outside="processModal = false">
-            <h3 class="text-xl font-semibold">Confirm Processing</h3>
-            <p class="mt-3 text-slate-600">Mark ticket #{{ $ticket->id }} as processed and archive it?</p>
-            <div class="flex gap-3 mt-8">
-                <form method="POST" action="{{ route('reception.tickets.process') }}" class="flex-1" data-prevent-double-submit data-submitting-text="Processing...">
-                    @csrf
-                    <input type="hidden" name="ticket_ids[]" value="{{ $ticket->id }}">
-                    <button type="submit" class="w-full py-3.5 bg-emerald-600 text-white font-semibold rounded-2xl">Yes, Process</button>
-                </form>
-                <button type="button" @click="processModal = false" 
-                        class="flex-1 py-3.5 border border-slate-300 font-medium rounded-2xl">Cancel</button>
-            </div>
-        </div>
-    </div>
-
-    <div x-show="bookModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60">
-        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md p-8" @click.outside="bookModal = false">
-            <h3 class="text-xl font-semibold">Create Booking?</h3>
-            <p class="mt-3 text-slate-600">Process ticket #{{ $ticket->id }} and proceed to booking creation.</p>
-            <div class="flex gap-3 mt-8">
-                <form method="POST" action="{{ route('reception.tickets.process_and_book') }}" class="flex-1" data-prevent-double-submit data-submitting-text="Processing...">
-                    @csrf
-                    <input type="hidden" name="ticket_ids[]" value="{{ $ticket->id }}">
-                    <button type="submit" class="w-full py-3.5 bg-indigo-600 text-white font-semibold rounded-2xl">Continue</button>
-                </form>
-                <button type="button" @click="bookModal = false" 
-                        class="flex-1 py-3.5 border border-slate-300 font-medium rounded-2xl">Cancel</button>
-            </div>
-        </div>
-    </div>
-
-    <div x-show="rejectModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60">
-        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md p-8" @click.outside="rejectModal = false">
-            <h3 class="text-xl font-semibold text-red-600">Reject Ticket #{{ $ticket->id }}</h3>
-            <p class="mt-3 text-slate-600">This ticket is fully approved. Rejecting it (e.g. duplicate/repeated request) will notify the requester, admins and commercial directors with the reason below.</p>
-            <form method="POST" action="{{ route('reception.tickets.reject', $ticket) }}" class="mt-6" data-prevent-double-submit data-submitting-text="Rejecting...">
-                @csrf
-                <label class="block text-sm font-semibold text-gray-700 mb-2">Rejection Reason <span class="text-red-500">*</span></label>
-                <textarea name="rejection_reason" rows="4" required
-                    placeholder="e.g. Duplicate request — an identical ticket already exists."
-                    class="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-red-300 focus:border-transparent resize-none"></textarea>
-                <div class="flex gap-3 mt-6">
-                    <button type="submit"
-                        class="flex-1 py-3.5 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-2xl transition">
-                        Confirm Rejection
-                    </button>
-                    <button type="button" @click="rejectModal = false"
-                        class="flex-1 py-3.5 border border-slate-300 text-slate-700 font-semibold rounded-2xl hover:bg-slate-50 transition">
-                        Cancel
-                    </button>
+        {{-- Modals --}}
+        <div x-show="processModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm">
+            <div class="bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-700 rounded-2xl shadow-2xl w-full max-w-md p-6" @click.outside="processModal = false">
+                <h3 class="text-base font-bold text-gray-900 dark:text-slate-100">Confirm Processing</h3>
+                <p class="mt-2 text-xs text-gray-500 dark:text-slate-400">Mark ticket #{{ $ticket->id }} as processed and archive it?</p>
+                <div class="flex gap-2.5 mt-6">
+                    <button type="button" @click="processModal = false"
+                        class="flex-1 py-2.5 border border-gray-200 dark:border-slate-700 text-xs font-semibold text-gray-700 dark:text-slate-300 rounded-xl">Cancel</button>
+                    <form method="POST" action="{{ route('reception.tickets.process') }}" class="flex-1" data-prevent-double-submit data-submitting-text="Processing...">
+                        @csrf
+                        <input type="hidden" name="ticket_ids[]" value="{{ $ticket->id }}">
+                        <button type="submit" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl">Yes, Process</button>
+                    </form>
                 </div>
-            </form>
+            </div>
         </div>
-    </div>
+
+        <div x-show="bookModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm">
+            <div class="bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-700 rounded-2xl shadow-2xl w-full max-w-md p-6" @click.outside="bookModal = false">
+                <h3 class="text-base font-bold text-gray-900 dark:text-slate-100">Create Booking?</h3>
+                <p class="mt-2 text-xs text-gray-500 dark:text-slate-400">Process ticket #{{ $ticket->id }} and proceed to booking creation.</p>
+                <div class="flex gap-2.5 mt-6">
+                    <button type="button" @click="bookModal = false"
+                        class="flex-1 py-2.5 border border-gray-200 dark:border-slate-700 text-xs font-semibold text-gray-700 dark:text-slate-300 rounded-xl">Cancel</button>
+                    <form method="POST" action="{{ route('reception.tickets.process_and_book') }}" class="flex-1" data-prevent-double-submit data-submitting-text="Processing...">
+                        @csrf
+                        <input type="hidden" name="ticket_ids[]" value="{{ $ticket->id }}">
+                        <button type="submit" class="w-full py-2.5 text-white text-xs font-bold rounded-xl" style="background: linear-gradient(135deg,#053841,#00a8c6);">Continue</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div x-show="rejectModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm">
+            <div class="bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-700 rounded-2xl shadow-2xl w-full max-w-md p-6" @click.outside="rejectModal = false">
+                <h3 class="text-base font-bold text-rose-600 dark:text-rose-400">Reject Ticket #{{ $ticket->id }}</h3>
+                <p class="mt-1.5 text-xs text-gray-500 dark:text-slate-400">This ticket is fully approved. Rejecting it (e.g. duplicate/repeated request) will notify the requester, admins and commercial directors.</p>
+                <form method="POST" action="{{ route('reception.tickets.reject', $ticket) }}" class="mt-4" data-prevent-double-submit data-submitting-text="Rejecting...">
+                    @csrf
+                    <label class="block text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-slate-400 mb-1.5">Rejection Reason <span class="text-rose-500">*</span></label>
+                    <textarea name="rejection_reason" rows="4" required
+                        placeholder="e.g. Duplicate request — an identical ticket already exists."
+                        class="w-full px-3.5 py-2.5 border border-gray-200 dark:border-slate-700 rounded-xl text-sm text-gray-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-rose-400 resize-none"></textarea>
+                    <div class="flex gap-2.5 mt-4">
+                        <button type="button" @click="rejectModal = false"
+                            class="flex-1 py-2.5 border border-gray-200 dark:border-slate-700 text-gray-700 dark:text-slate-300 text-xs font-semibold rounded-xl hover:bg-gray-50 dark:hover:bg-slate-800 transition">
+                            Cancel
+                        </button>
+                        <button type="submit"
+                            class="flex-1 py-2.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl transition">
+                            Confirm Rejection
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
     </div>
 
     <script>
