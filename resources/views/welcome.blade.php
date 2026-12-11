@@ -271,16 +271,16 @@
             margin-top: -14px;
             pointer-events: none;
             z-index: 40;
-            color: #38e0f5;
-            filter: drop-shadow(0 0 10px rgba(34, 193, 214, 0.85));
+            color: #22c1d6;
+            filter: drop-shadow(0 4px 10px rgba(2, 12, 20, 0.5));
             opacity: 0;
             will-change: transform, opacity;
             transition: opacity 0.14s ease;
         }
 
         .light-mode .eec-plane-cursor {
-            color: #088a9e;
-            filter: drop-shadow(0 3px 8px rgba(8, 76, 87, 0.38));
+            color: #084c57;
+            filter: drop-shadow(0 4px 8px rgba(8, 76, 87, 0.28));
         }
 
         .eec-plane-cursor svg {
@@ -742,7 +742,7 @@
 
             <!-- Custom Airplane Cursor (follows mouse 1:1 inside stage) -->
             <div id="eecPlaneCursor" class="eec-plane-cursor" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="currentColor">
+                <svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
                     <path d="M21.5 12c0-.9-.95-1.55-2.15-1.55h-4.7l-4.2-6.85a.85.85 0 0 0-.72-.4H8.15a.55.55 0 0 0-.52.73l2.15 6.52H5.6L3.95 8.2a.65.65 0 0 0-.52-.25H2.4a.45.45 0 0 0-.43.58L3.1 12l-1.13 3.47a.45.45 0 0 0 .43.58h1.03a.65.65 0 0 0 .52-.25L5.6 13.55h4.18l-2.15 6.52a.55.55 0 0 0 .52.73h1.58a.85.85 0 0 0 .72-.4l4.2-6.85h4.7c1.2 0 2.15-.65 2.15-1.55z"/>
                 </svg>
             </div>
@@ -1013,9 +1013,7 @@
             const py = e.clientY - rect.top;
             const x = px / rect.width - 0.5;
             const y = py / rect.height - 0.5;
-            const ry = (x * 26).toFixed(1);
-            const rx = (-y * 20).toFixed(1);
-            rig.style.transform = `rotateY(${ry}deg) rotateX(${rx}deg) scale(1.03)`;
+            rig.style.transform = `rotateY(${(x * 26).toFixed(2)}deg) rotateX(${(-y * 20).toFixed(2)}deg) scale(1.03)`;
 
             if (!planeCursor || !planeCursorSvg) return;
             if (e.target.closest('#themeToggle')) {
@@ -1035,9 +1033,10 @@
             lastX = px;
             lastY = py;
 
+            const flipY = Math.cos((planeAngle * Math.PI) / 180) < 0 ? -1 : 1;
             planeCursor.style.opacity = '1';
             planeCursor.style.transform = `translate3d(${px}px, ${py}px, 0)`;
-            planeCursorSvg.style.transform = `rotate(${planeAngle.toFixed(1)}deg)`;
+            planeCursorSvg.style.transform = `rotate(${planeAngle.toFixed(1)}deg) scaleY(${flipY})`;
         });
 
         stage.addEventListener('mouseleave', () => {

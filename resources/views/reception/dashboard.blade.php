@@ -69,22 +69,30 @@
             @if($recentPending->count() > 0)
                 <div class="divide-y divide-gray-50 dark:divide-slate-800">
                     @foreach($recentPending as $ticket)
-                        <div class="flex flex-col gap-3 px-6 py-4 sm:flex-row sm:items-center sm:justify-between hover:bg-gray-50/50 dark:hover:bg-slate-800/50 transition">
+                        <div class="flex flex-col gap-3 px-6 py-4 sm:flex-row sm:items-center sm:justify-between hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition {{ $ticket->is_on_behalf ? 'border-l-4 border-l-amber-400' : '' }}">
                             <div class="min-w-0">
-                                <p class="text-sm font-semibold text-gray-800 dark:text-slate-100 truncate">
-                                    {{ $ticket->user?->name ?? 'Unknown' }}
-                                </p>
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <p class="text-sm font-semibold text-gray-800 dark:text-slate-100 truncate">
+                                        {{ $ticket->primaryTravelerName() }}
+                                    </p>
+                                    @if($ticket->is_on_behalf)
+                                        <span class="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200">On Behalf</span>
+                                    @endif
+                                </div>
                                 <p class="text-xs text-gray-500 dark:text-slate-400 mt-0.5 truncate">
                                     {{ $ticket->origin }} → {{ $ticket->destination }}
-                                    · {{ optional($ticket->project)->name ?? 'No project' }}
+                                    · {{ optional($ticket->project)->name ?? 'No project' }}@if(optional($ticket->project)->project_code) <span class="font-mono text-gray-400">({{ $ticket->project->project_code }})</span>@endif
+                                    @if($ticket->phone_number)
+                                        · <span class="font-medium text-cyan-700 dark:text-cyan-400">{{ $ticket->phone_number }}</span>
+                                    @endif
                                 </p>
                             </div>
                             <div class="flex items-center gap-3 flex-shrink-0">
-                                <span class="text-xs text-gray-500 dark:text-slate-400">
+                                <span class="text-xs text-gray-500 dark:text-slate-400 tabular-nums">
                                     {{ \Carbon\Carbon::parse($ticket->travel_date)->format('M d, Y') }}
                                 </span>
-                <a href="{{ route('reception.tickets.show', $ticket) }}"
-                    class="text-xs font-semibold text-[#084c57] hover:text-white dark:text-cyan-300 bg-cyan-50 hover:bg-[#084c57] dark:bg-cyan-950/60 dark:hover:bg-cyan-500 dark:hover:text-slate-950 px-3 py-1.5 rounded-lg transition">
+                                <a href="{{ route('reception.tickets.show', $ticket) }}"
+                                    class="text-xs font-semibold text-[#084c57] hover:text-white dark:text-cyan-300 bg-cyan-50 hover:bg-[#084c57] dark:bg-cyan-950/60 dark:hover:bg-cyan-500 dark:hover:text-slate-950 px-3 py-1.5 rounded-lg transition">
                                     Open
                                 </a>
                             </div>

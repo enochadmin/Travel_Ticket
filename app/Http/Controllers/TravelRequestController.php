@@ -9,6 +9,7 @@ use App\Models\City;
 use App\Notifications\TicketStatusUpdated;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\Rule;
 
@@ -105,6 +106,7 @@ class TravelRequestController extends Controller
         $flightType = $request->query('flight_type');
         $projectId = $request->query('project_id');
         $headOfficeOnly = $request->boolean('head_office_only');
+        $delegatedOnly = $request->boolean('delegated_only');
         $dateFrom = $request->query('date_from');
         $dateTo = $request->query('date_to');
         $keyword = trim((string) $request->query('keyword', ''));
@@ -133,6 +135,10 @@ class TravelRequestController extends Controller
             $query->forHeadOffice();
         }
 
+        if ($delegatedOnly) {
+            $query->where('is_on_behalf', true);
+        }
+
         if ($flightType) {
             $query->where('flight_type', $flightType);
         }
@@ -151,6 +157,9 @@ class TravelRequestController extends Controller
                     ->orWhere('origin', 'like', '%' . $keyword . '%')
                     ->orWhere('purpose', 'like', '%' . $keyword . '%')
                     ->orWhere('remarks', 'like', '%' . $keyword . '%')
+                    ->orWhere('traveler_name', 'like', '%' . $keyword . '%')
+                    ->orWhere('traveler_department', 'like', '%' . $keyword . '%')
+                    ->orWhere('phone_number', 'like', '%' . $keyword . '%')
                     ->orWhereHas('user', function ($u) use ($keyword) {
                         $u->where('name', 'like', '%' . $keyword . '%')
                             ->orWhere('email', 'like', '%' . $keyword . '%');
@@ -172,6 +181,7 @@ class TravelRequestController extends Controller
             'status' => $status,
             'project_id' => $projectId,
             'head_office_only' => $headOfficeOnly,
+            'delegated_only' => $delegatedOnly,
             'flight_type' => $flightType,
             'date_from' => $dateFrom,
             'date_to' => $dateTo,
@@ -215,8 +225,9 @@ class TravelRequestController extends Controller
             }
 
             $cities = $this->citiesForSelect(old('origin'), old('destination'));
+            $cachedPhone = $this->resolveCachedPhone($user);
 
-            return view('travel_requests.create', compact('preselectedProject', 'projects', 'cities'));
+            return view('travel_requests.create', compact('preselectedProject', 'projects', 'cities', 'cachedPhone'));
         }
 
         // Privileged roles can select any project (or use a preselected one)
@@ -227,8 +238,9 @@ class TravelRequestController extends Controller
         }
 
         $cities = $this->citiesForSelect(old('origin'), old('destination'));
+        $cachedPhone = $this->resolveCachedPhone($user);
 
-        return view('travel_requests.create', compact('preselectedProject', 'projects', 'cities'));
+        return view('travel_requests.create', compact('preselectedProject', 'projects', 'cities', 'cachedPhone'));
     }
 
     public function store(Request $request)
@@ -259,7 +271,15 @@ class TravelRequestController extends Controller
 
         $travelRequest = new TravelRequest($validated);
         $travelRequest->user_id = Auth::id();
+        $travelRequest->is_on_behalf = (bool) ($validated['is_on_behalf'] ?? false);
+        $travelRequest->traveler_name = $travelRequest->is_on_behalf ? ($validated['traveler_name'] ?? null) : null;
+        $travelRequest->traveler_department = $travelRequest->is_on_behalf ? ($validated['traveler_department'] ?? null) : null;
+        $travelRequest->phone_number = $validated['phone_number'] ?? null;
         $travelRequest->project_id = $request->project_id;
+
+        if (filled($travelRequest->phone_number)) {
+            Cache::put('user_last_phone_' . $user->id, $travelRequest->phone_number, now()->addDays(90));
+        }
         $travelRequest->origin = $validated['origin'];
         $travelRequest->passenger_count = $validated['passenger_count'];
         $travelRequest->flight_type = $validated['flight_type'];
@@ -420,6 +440,9 @@ class TravelRequestController extends Controller
 
         $oldStatus = $travelRequest->status;
         $travelRequest->update($validated);
+        if (filled($validated['phone_number'] ?? null)) {
+            Cache::put('user_last_phone_' . $user->id, $validated['phone_number'], now()->addDays(90));
+        }
         $travelRequest->load('project'); // refresh relation in case the project changed
 
         // Recompute the approval stage for the (possibly) new project, so the request
@@ -631,6 +654,10 @@ class TravelRequestController extends Controller
     private function validateTravelRequest(Request $request, bool $includeProject = true): array
     {
         $rules = [
+            'is_on_behalf' => 'sometimes|boolean',
+            'traveler_name' => 'required_if:is_on_behalf,1|nullable|string|max:255',
+            'traveler_department' => 'nullable|string|max:255',
+            'phone_number' => 'required|string|max:30',
             'destination' => ['required', 'string', 'max:255', Rule::exists('cities', 'name')->where('is_active', true)],
             'origin' => ['required', 'string', 'max:255', Rule::exists('cities', 'name')->where('is_active', true)],
             'passenger_count' => 'required|integer|min:1|max:50',
@@ -668,5 +695,25 @@ class TravelRequestController extends Controller
         }
 
         return $validated;
+    }
+
+    private function resolveCachedPhone(User $user): ?string
+    {
+        $cached = Cache::get('user_last_phone_' . $user->id);
+        if (filled($cached)) {
+            return (string) $cached;
+        }
+
+        $lastUsed = TravelRequest::where('user_id', $user->id)
+            ->whereNotNull('phone_number')
+            ->latest('id')
+            ->value('phone_number');
+
+        if (filled($lastUsed)) {
+            Cache::put('user_last_phone_' . $user->id, $lastUsed, now()->addDays(90));
+            return (string) $lastUsed;
+        }
+
+        return filled($user->phone) ? (string) $user->phone : null;
     }
 }

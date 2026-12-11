@@ -993,41 +993,47 @@
         </div>
 
         {{-- Trend Cards --}}
-        <div class="grid gap-4 sm:grid-cols-2">
+        <div class="grid gap-6 sm:grid-cols-2">
             {{-- Month Trend --}}
-            <div class="min-w-0 overflow-hidden rounded-2xl border border-blue-200 bg-blue-50 dark:bg-blue-950/30 dark:border-blue-900 p-6">
-                <div class="flex items-center justify-between gap-3 mb-4">
+            <div class="min-w-0 overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-6 shadow-sm">
+                <div class="flex items-start justify-between gap-3 mb-3">
                     <div class="min-w-0">
-                        <p class="text-xs font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-400">This Month vs Last Month</p>
-                        <p class="mt-2 text-3xl font-bold text-blue-800 dark:text-blue-300">{{ $currentMonthRequests }} requests</p>
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Monthly Volume</p>
+                        <p class="mt-1.5 text-3xl font-extrabold text-slate-800 dark:text-slate-100 tabular-nums">{{ $currentMonthRequests }} <span class="text-sm font-semibold text-slate-400">requests</span></p>
                     </div>
-                    <div class="flex shrink-0 items-center gap-2">
+                    <div class="flex shrink-0 items-center gap-1.5">
                         @if($monthTrendPercent > 0)
-                            <svg class="w-8 h-8 text-green-500" fill="currentColor" viewBox="0 0 20 20">
-                                <path fill-rule="evenodd" d="M12 5a1 1 0 011 1v5.586l1.293-1.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 111.414-1.414L11 12.586V6a1 1 0 011-1z" clip-rule="evenodd" />
-                            </svg>
-                            <span class="text-lg font-bold text-green-700 dark:text-green-400">+{{ $monthTrendPercent }}%</span>
+                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
+                                ↑ +{{ $monthTrendPercent }}%
+                            </span>
                         @elseif($monthTrendPercent < 0)
-                            <svg class="w-8 h-8 text-red-500" fill="currentColor" viewBox="0 0 20 20">
-                                <path fill-rule="evenodd" d="M12 15a1 1 0 01-1 1H9a1 1 0 01-1-1v-5.586l-1.293 1.293a1 1 0 01-1.414-1.414l4-4a1 1 0 011.414 0l4 4a1 1 0 01-1.414 1.414L11 9.414V15z" clip-rule="evenodd" />
-                            </svg>
-                            <span class="text-lg font-bold text-red-700 dark:text-red-400">{{ $monthTrendPercent }}%</span>
+                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">
+                                ↓ {{ $monthTrendPercent }}%
+                            </span>
                         @else
-                            <span class="text-lg font-bold text-gray-700 dark:text-gray-400">—</span>
+                            <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400">0%</span>
                         @endif
                     </div>
                 </div>
-                <p class="text-sm text-blue-600 dark:text-blue-400">Last month: <span class="font-bold">{{ $lastMonthRequests }}</span> requests</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Compared to <strong class="text-slate-700 dark:text-slate-200">{{ $lastMonthRequests }}</strong> requests last month</p>
 
-                <div class="mt-5" style="height: 130px;">
+                <div class="mt-5" style="height: 140px;">
                     <canvas id="monthTrendChart"></canvas>
                 </div>
             </div>
 
             {{-- Request Status Chart --}}
-            <div class="min-w-0 overflow-hidden rounded-2xl border border-gray-100 dark:border-slate-700 bg-white dark:bg-slate-900 p-6">
-                <h3 class="text-sm font-semibold text-gray-700 dark:text-slate-100 mb-4">Request Status Overview</h3>
-                <div class="mx-auto max-w-xs" style="height: 200px;">
+            <div class="min-w-0 overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-6 shadow-sm">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Distribution</p>
+                        <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100 mt-0.5">Request Status Overview</h3>
+                    </div>
+                    <span class="text-xs font-semibold text-[#084c57] dark:text-cyan-300 bg-cyan-50 dark:bg-cyan-950/50 px-2.5 py-1 rounded-full tabular-nums">
+                        {{ $totalRequests }} total
+                    </span>
+                </div>
+                <div class="mx-auto max-w-xs" style="height: 195px;">
                     <canvas id="{{ $summaryChartId }}"></canvas>
                 </div>
             </div>
@@ -1036,69 +1042,83 @@
         {{-- Charts Grid --}}
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {{-- Top Destinations Chart --}}
-            <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-gray-100 dark:border-slate-700 p-6">
-                <h2 class="text-base font-bold text-gray-800 dark:text-slate-100 mb-4">Top Destinations</h2>
-                <div style="height: 280px;">
-                    <canvas id="topDestinationsChart"></canvas>
+            <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 p-6 flex flex-col">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Routes</p>
+                        <h2 class="text-base font-bold text-slate-800 dark:text-slate-100">Top Destinations</h2>
+                    </div>
+                    <a href="{{ route('reports.most-traveled-cities') }}" class="text-xs font-semibold text-[#00a8c6] hover:text-[#084c57] dark:text-cyan-400">
+                        City insights →
+                    </a>
                 </div>
-                <div class="mt-4">
-                    <a href="{{ route('reports.frequent-travelers') }}" class="text-sm text-blue-600 hover:text-blue-800 font-medium">View detailed report →</a>
+                <div class="flex-1" style="height: 280px;">
+                    <canvas id="topDestinationsChart"></canvas>
                 </div>
             </div>
 
             {{-- Top Travelers --}}
-            <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-gray-100 dark:border-slate-700 p-6">
-                <h2 class="text-base font-bold text-gray-800 dark:text-slate-100 mb-4">Top Travelers</h2>
-                <div class="space-y-3">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 p-6 flex flex-col">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Processed Trips</p>
+                        <h2 class="text-base font-bold text-slate-800 dark:text-slate-100">Top Travelers</h2>
+                    </div>
+                    <a href="{{ route('reports.frequent-travelers') }}" class="text-xs font-semibold text-[#00a8c6] hover:text-[#084c57] dark:text-cyan-400">
+                        All travelers →
+                    </a>
+                </div>
+                <div class="space-y-3 flex-1">
                     @forelse($topTravelers as $index => $traveler)
-                        <div class="flex items-center justify-between p-3 rounded-lg bg-gray-50 dark:bg-slate-800">
-                            <div class="flex items-center gap-3">
-                                <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300 font-bold text-sm">
+                        <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700/60">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <span class="inline-flex items-center justify-center w-8 h-8 rounded-full font-bold text-xs flex-shrink-0 {{ $index === 0 ? 'text-white' : 'bg-cyan-50 dark:bg-cyan-950 text-[#084c57] dark:text-cyan-300' }}"
+                                    @if($index === 0) style="background: linear-gradient(135deg,#053841,#00a8c6);" @endif>
                                     {{ $index + 1 }}
                                 </span>
-                                <span class="font-medium text-gray-800 dark:text-slate-100">{{ $traveler->user_name }}</span>
+                                <span class="font-semibold text-sm text-slate-800 dark:text-slate-100 truncate">{{ $traveler->user_name }}</span>
                             </div>
-                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-300 text-sm font-bold">
-                                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                                    <path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5.951-1.429 5.951 1.429a1 1 0 001.169-1.409l-7-14z" />
-                                </svg>
-                                {{ $traveler->trip_count }}
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-cyan-50 dark:bg-cyan-950/60 text-[#084c57] dark:text-cyan-300 text-xs font-bold tabular-nums flex-shrink-0">
+                                {{ $traveler->trip_count }} {{ \Illuminate\Support\Str::plural('trip', $traveler->trip_count) }}
                             </span>
                         </div>
                     @empty
-                        <p class="text-sm text-gray-500 dark:text-slate-400 text-center py-4">No travelers yet</p>
+                        <p class="text-sm text-slate-500 dark:text-slate-400 text-center py-8">No processed travelers yet</p>
                     @endforelse
-                </div>
-                <div class="mt-4">
-                    <a href="{{ route('reports.frequent-travelers') }}" class="text-sm text-blue-600 hover:text-blue-800 font-medium">View all travelers →</a>
                 </div>
             </div>
         </div>
 
         {{-- Quick Links to Reports --}}
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <a href="{{ route('reports.travel-trend-analysis') }}" class="rounded-2xl border border-blue-200 bg-blue-50 dark:bg-blue-950/30 dark:border-blue-900 p-6 hover:shadow-lg transition-all">
-                <svg class="w-8 h-8 text-blue-600 dark:text-blue-400 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                </svg>
-                <h3 class="font-bold text-gray-800 dark:text-slate-100">Travel Trends</h3>
-                <p class="text-xs text-gray-600 dark:text-slate-400 mt-1">Compare periods & analyze growth</p>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+            <a href="{{ route('reports.travel-trend-analysis') }}" class="group rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 shadow-sm hover:border-[#00a8c6] dark:hover:border-cyan-500 hover:shadow-md transition-all">
+                <div class="w-10 h-10 rounded-xl bg-cyan-50 dark:bg-cyan-950/50 text-[#084c57] dark:text-cyan-300 flex items-center justify-center mb-3 group-hover:bg-[#084c57] group-hover:text-white transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                    </svg>
+                </div>
+                <h3 class="font-bold text-sm text-slate-800 dark:text-slate-100">Travel Trends</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Compare periods &amp; analyze growth</p>
             </a>
 
-            <a href="{{ route('reports.frequent-travelers') }}" class="rounded-2xl border border-blue-200 bg-blue-50 dark:bg-blue-950/30 dark:border-blue-900 p-6 hover:shadow-lg transition-all">
-                <svg class="w-8 h-8 text-blue-600 dark:text-blue-400 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3a6 6 0 016-6h6a6 6 0 016 6h-12z" />
-                </svg>
-                <h3 class="font-bold text-gray-800 dark:text-slate-100">Frequent Travelers</h3>
-                <p class="text-xs text-gray-600 dark:text-slate-400 mt-1">Identify top travelers & routes</p>
+            <a href="{{ route('reports.most-requested-projects') }}" class="group rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 shadow-sm hover:border-[#00a8c6] dark:hover:border-cyan-500 hover:shadow-md transition-all">
+                <div class="w-10 h-10 rounded-xl bg-cyan-50 dark:bg-cyan-950/50 text-[#084c57] dark:text-cyan-300 flex items-center justify-center mb-3 group-hover:bg-[#084c57] group-hover:text-white transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                    </svg>
+                </div>
+                <h3 class="font-bold text-sm text-slate-800 dark:text-slate-100">Most Requested Projects</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Project demand, peaks &amp; breakdown</p>
             </a>
 
-            <a href="{{ route('reports.index') }}" class="rounded-2xl border border-emerald-200 bg-emerald-50 dark:bg-emerald-950/30 dark:border-emerald-900 p-6 hover:shadow-lg transition-all">
-                <svg class="w-8 h-8 text-emerald-600 dark:text-emerald-400 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                </svg>
-                <h3 class="font-bold text-gray-800 dark:text-slate-100">All Reports</h3>
-                <p class="text-xs text-gray-600 dark:text-slate-400 mt-1">Access complete reports</p>
+            <a href="{{ route('reports.index') }}" class="group rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 shadow-sm hover:border-[#00a8c6] dark:hover:border-cyan-500 hover:shadow-md transition-all">
+                <div class="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 flex items-center justify-center mb-3 group-hover:bg-emerald-600 group-hover:text-white transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                </div>
+                <h3 class="font-bold text-sm text-slate-800 dark:text-slate-100">All Reports</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Access complete reports &amp; exports</p>
             </a>
         </div>
     </div>
@@ -1144,11 +1164,11 @@
                         datasets: [{
                             label: 'Requests',
                             data: {!! json_encode($trendChartData) !!},
-                            borderColor: '#0284c7',
-                            backgroundColor: 'rgba(2, 132, 199, 0.12)',
+                            borderColor: '#00a8c6',
+                            backgroundColor: 'rgba(0, 168, 198, 0.14)',
                             fill: true,
-                            tension: 0.3,
-                            pointBackgroundColor: '#0284c7',
+                            tension: 0.35,
+                            pointBackgroundColor: '#084c57',
                             pointBorderColor: '#ffffff',
                             pointRadius: 5,
                             pointHoverRadius: 7,
@@ -1190,7 +1210,7 @@
                         datasets: [{
                             label: 'Number of Requests',
                             data: {!! json_encode($destinationChartData) !!},
-                            backgroundColor: '#0ea5e9',
+                            backgroundColor: '#00a8c6',
                             borderRadius: 6,
                             borderSkipped: false,
                         }]

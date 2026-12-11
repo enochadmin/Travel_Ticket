@@ -558,115 +558,8 @@
                 </div>
                 @endhasrole
 
-                {{-- Divider + label --}}
-                <div class="pt-4 pb-1 px-3">
-                    <span class="sidebar-section-label text-xs font-semibold uppercase tracking-widest sidebar-text">Account</span>
-                </div>
-
-                {{-- Profile --}}
-                <a href="{{ route('profile.edit') }}"
-                    class="sidebar-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium {{ request()->routeIs('profile.*') ? 'active' : '' }}">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24"
-                        stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                    <span class="sidebar-text">My Profile</span>
-                </a>
             </nav>
 
-            {{-- User card --}}
-            <div class="px-4 py-4 border-t border-white/10">
-                <div class="flex items-center gap-3 mb-3">
-                    <div x-data="{ open: false }" class="relative flex-shrink-0" @click.outside="open = false">
-                        <button type="button" @click.stop="open = !open" :aria-expanded="open ? 'true' : 'false'"
-                            class="w-9 h-9 rounded-full flex items-center justify-center text-white font-bold text-xs cursor-pointer ring-2 ring-white/20 hover:ring-sky-400 focus:outline-none transition overflow-hidden"
-                            aria-label="View my profile details"
-                            title="View profile details">
-                            @if(Auth::user()->avatarUrl())
-                                <img src="{{ Auth::user()->avatarUrl() }}" alt="{{ Auth::user()->name }}"
-                                    class="w-full h-full object-cover">
-                            @else
-                                <span class="w-full h-full flex items-center justify-center"
-                                    style="background:linear-gradient(135deg,#6366f1,#8b5cf6);">
-                                    {{ Auth::user()->initials() }}
-                                </span>
-                            @endif
-                        </button>
-
-                        {{-- Profile popup --}}
-                        <div x-show="open"
-                            x-transition:enter="transition ease-out duration-150"
-                            x-transition:enter-start="opacity-0 -translate-y-1"
-                            x-transition:enter-end="opacity-100 translate-y-0"
-                            x-transition:leave="transition ease-in duration-100"
-                            x-transition:leave-start="opacity-100"
-                            x-transition:leave-end="opacity-0"
-                            class="absolute bottom-full left-0 mb-3 w-80 rounded-2xl bg-white shadow-2xl border border-gray-100 z-50 overflow-hidden"
-                            style="display: none;">
-
-                            {{-- Profile picture on top --}}
-                            <div class="px-6 py-6 text-center"
-                                style="background: linear-gradient(135deg,#0c2d44,#0d547a);">
-                                @if(Auth::user()->avatarUrl())
-                                    <img src="{{ Auth::user()->avatarUrl() }}" alt="{{ Auth::user()->name }}"
-                                        class="w-20 h-20 rounded-full object-cover mx-auto ring-4 ring-white/20">
-                                @else
-                                    <div class="w-20 h-20 rounded-full flex items-center justify-center text-white text-xl font-bold mx-auto ring-4 ring-white/20"
-                                        style="background: linear-gradient(135deg,#6366f1,#8b5cf6);">
-                                        {{ Auth::user()->initials() }}
-                                    </div>
-                                @endif
-                                <p class="text-white text-base font-bold mt-3 truncate">{{ Auth::user()->name }}</p>
-                                <p class="text-indigo-300 text-xs truncate">
-                                    {{ Auth::user()->getRoleNames()->first() ?? 'user' }}
-                                </p>
-                            </div>
-
-                            <div class="px-5 py-4 space-y-3">
-                                <div>
-                                    <p class="text-[10px] font-bold uppercase tracking-widest text-gray-400">Full Name</p>
-                                    <p class="text-sm font-semibold text-gray-800 mt-0.5">{{ Auth::user()->name }}</p>
-                                </div>
-                                <div>
-                                    <p class="text-[10px] font-bold uppercase tracking-widest text-gray-400">Phone Number</p>
-                                    <p class="text-sm font-semibold text-gray-800 mt-0.5">{{ Auth::user()->phone ?: 'Not set' }}</p>
-                                </div>
-                                <div>
-                                    <p class="text-[10px] font-bold uppercase tracking-widest text-gray-400">Status</p>
-                                    @if(Auth::user()->isOnline())
-                                        <span class="inline-flex items-center gap-1.5 mt-1 px-2.5 py-1 rounded-full text-xs font-bold bg-green-100 text-green-700">
-                                            <span class="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse"></span>
-                                            Online
-                                        </span>
-                                    @else
-                                        <span class="inline-flex items-center gap-1.5 mt-1 text-sm text-gray-500">
-                                            <span class="w-2 h-2 rounded-full bg-gray-400"></span>
-                                            {{ Auth::user()->presenceLabel() }}
-                                        </span>
-                                    @endif
-                                </div>
-                            </div>
-
-                            <div class="px-5 py-3 border-t border-gray-100 bg-gray-50 flex items-center justify-between gap-3">
-                                <a href="{{ route('profile.edit') }}"
-                                    class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 transition">
-                                    Edit my profile →
-                                </a>
-                                @if(Auth::user()->job_title)
-                                    <span class="text-[11px] text-gray-400 truncate">{{ Auth::user()->job_title }}</span>
-                                @endif
-                            </div>
-                        </div>
-                    </div>
-                    <div class="min-w-0 sidebar-user-text">
-                        <p class="text-white text-sm font-semibold truncate">{{ Auth::user()->name }}</p>
-                        <p class="text-indigo-300 text-xs truncate">
-                            {{ Auth::user()->getRoleNames()->first() ?? 'user' }}
-                        </p>
-                    </div>
-                </div>
-            </div>
         </aside>
 
         {{-- ===========================
@@ -819,35 +712,82 @@
                         </div>
                     @endauth
 
-                    <button type="button" data-theme-toggle
-                        class="p-2 rounded-full text-gray-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950 focus:outline-none transition"
-                        aria-label="Toggle dark mode">
-                        <svg data-theme-icon="moon" xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24"
-                            stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
-                        </svg>
-                        <svg data-theme-icon="sun" xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24"
-                            stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M12 3v2m0 14v2m9-9h-2M5 12H3m14.95 6.95-1.414-1.414M7.464 7.464 6.05 6.05m11.9 0-1.414 1.414M7.464 16.536 6.05 17.95M12 7a5 5 0 100 10 5 5 0 000-10z" />
-                        </svg>
-                    </button>
+                    {{-- Top-Right Avatar Dropdown (My Profile + Theme Toggle + Logout) --}}
+                    @auth
+                        <div x-data="{ profileOpen: false }" class="relative" @click.outside="profileOpen = false" @keydown.escape.window="profileOpen = false">
+                            <button type="button" @click="profileOpen = !profileOpen" :aria-expanded="profileOpen ? 'true' : 'false'"
+                                class="flex items-center gap-2.5 pl-1.5 pr-2.5 py-1 rounded-full border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-cyan-500 dark:hover:border-cyan-500 transition focus:outline-none"
+                                aria-label="Open account menu">
+                                <span class="w-8 h-8 rounded-full overflow-hidden flex items-center justify-center text-white text-xs font-bold flex-shrink-0 ring-2 ring-cyan-500/20">
+                                    @if(Auth::user()->avatarUrl())
+                                        <img src="{{ Auth::user()->avatarUrl() }}" alt="{{ Auth::user()->name }}" class="w-full h-full object-cover">
+                                    @else
+                                        <span class="w-full h-full flex items-center justify-center" style="background:linear-gradient(135deg,#084c57,#00a8c6);">
+                                            {{ Auth::user()->initials() }}
+                                        </span>
+                                    @endif
+                                </span>
+                                <span class="hidden sm:block text-left leading-tight max-w-[130px]">
+                                    <span class="block text-xs font-semibold text-gray-800 dark:text-slate-100 truncate">{{ Auth::user()->name }}</span>
+                                    <span class="block text-[10px] text-gray-400 dark:text-slate-400 truncate">{{ ucwords(str_replace('-', ' ', Auth::user()->getRoleNames()->first() ?? 'user')) }}</span>
+                                </span>
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-gray-400 transition-transform duration-150"
+                                    :class="profileOpen ? 'rotate-180' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </button>
 
-                    <form method="POST" action="{{ route('logout') }}" id="logout-form">
-                        @csrf
-                        <button type="button"
-                            class="p-2 rounded-full text-gray-500 dark:text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950 focus:outline-none transition"
-                            aria-label="Sign out"
-                            title="Sign out"
-                            onclick="confirmationModal.show('Sign Out', 'Are you sure you want to sign out?', () => document.getElementById('logout-form').submit());">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24"
-                                stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-                            </svg>
-                        </button>
-                    </form>
+                            <div x-show="profileOpen" x-transition
+                                class="absolute right-0 top-full mt-2 w-60 bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-gray-100 dark:border-slate-700 z-50 overflow-hidden"
+                                style="display: none;">
+                                <div class="px-4 py-3 border-b border-gray-100 dark:border-slate-800 bg-gray-50/70 dark:bg-slate-800/60">
+                                    <p class="text-sm font-bold text-gray-800 dark:text-slate-100 truncate">{{ Auth::user()->name }}</p>
+                                    <p class="text-xs text-gray-500 dark:text-slate-400 truncate">{{ Auth::user()->email }}</p>
+                                </div>
+                                <div class="py-1.5">
+                                    <a href="{{ route('profile.edit') }}"
+                                        class="flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-gray-700 dark:text-slate-200 hover:bg-cyan-50/70 dark:hover:bg-slate-800 transition {{ request()->routeIs('profile.*') ? 'text-cyan-700 dark:text-cyan-300 bg-cyan-50/50 dark:bg-slate-800/70' : '' }}">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-gray-400 dark:text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                        </svg>
+                                        My Profile
+                                    </a>
+
+                                    <button type="button" data-theme-toggle
+                                        class="w-full flex items-center justify-between px-4 py-2.5 text-sm font-medium text-gray-700 dark:text-slate-200 hover:bg-cyan-50/70 dark:hover:bg-slate-800 transition text-left"
+                                        aria-label="Toggle color theme">
+                                        <span class="flex items-center gap-2.5">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-amber-500 hidden dark:inline" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v2m0 14v2m9-9h-2M5 12H3m14.95 6.95-1.414-1.414M7.464 7.464 6.05 6.05m11.9 0-1.414 1.414M7.464 16.536 6.05 17.95M12 7a5 5 0 100 10 5 5 0 000-10z" />
+                                            </svg>
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400 inline dark:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                                            </svg>
+                                            <span class="inline dark:hidden">Light Mode</span>
+                                            <span class="hidden dark:inline">Dark Mode</span>
+                                        </span>
+                                        <span class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-cyan-300">
+                                            <span class="inline dark:hidden">Switch</span>
+                                            <span class="hidden dark:inline">Switch</span>
+                                        </span>
+                                    </button>
+                                </div>
+                                <div class="border-t border-gray-100 dark:border-slate-800 py-1.5">
+                                    <form method="POST" action="{{ route('logout') }}" id="logout-form">
+                                        @csrf
+                                        <a href="{{ route('logout') }}"
+                                            onclick="event.preventDefault(); confirmationModal.show('Sign Out', 'Are you sure you want to sign out?', () => document.getElementById('logout-form').submit());"
+                                            class="flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 transition">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                                            </svg>
+                                            Log Out
+                                        </a>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    @endauth
 
                     
                 </div>

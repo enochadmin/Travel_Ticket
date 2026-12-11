@@ -40,6 +40,25 @@
             animation: eec-login-ring-ccw 20s linear infinite;
             pointer-events: none;
         }
+        .eec-login-stage {
+            background: linear-gradient(135deg, #f4fbfb 0%, #edf8f9 55%, rgba(211, 238, 240, 0.9) 100%);
+        }
+        html.dark .eec-login-stage {
+            background: radial-gradient(circle at 50% 38%, rgba(34, 193, 214, 0.16) 0%, #05161f 55%, #020b10 100%);
+        }
+        .eec-login-card {
+            background-color: rgba(255, 255, 255, 0.96);
+            border-color: #e2e8f0;
+        }
+        html.dark .eec-login-card {
+            background-color: rgba(15, 23, 42, 0.92) !important;
+            border-color: rgba(34, 193, 214, 0.22) !important;
+            box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(34, 193, 214, 0.12);
+        }
+        html.dark .eec-login-card-footer {
+            background-color: rgba(8, 20, 32, 0.85) !important;
+            border-color: rgba(34, 193, 214, 0.16) !important;
+        }
         @media (prefers-reduced-motion: reduce) {
             .eec-login-float-a,
             .eec-login-float-b,
@@ -48,12 +67,29 @@
         }
     </style>
 
-    <div class="relative min-h-screen flex flex-col justify-between overflow-hidden bg-gradient-to-br from-[#f4fbfb] via-[#edf8f9] to-[#d3eef0]/90 px-4 py-8 sm:px-6 lg:px-8" style="perspective: 1200px;">
+    <div class="eec-login-stage relative min-h-screen flex flex-col justify-between overflow-hidden px-4 py-8 sm:px-6 lg:px-8 transition-colors duration-200" style="perspective: 1200px;">
+
+        <!-- Top-right Theme Toggle -->
+        <div class="absolute top-5 right-5 z-30">
+            <button type="button" id="loginThemeToggle"
+                class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full border border-slate-200 dark:border-cyan-500/30 bg-white/85 dark:bg-slate-900/80 text-slate-700 dark:text-cyan-100 text-xs font-semibold shadow-sm backdrop-blur-md hover:border-cyan-500 transition"
+                aria-label="Toggle dark mode">
+                <svg class="w-4 h-4 hidden dark:inline text-amber-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="4"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+                </svg>
+                <svg class="w-4 h-4 inline dark:hidden text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>
+                </svg>
+                <span class="dark:hidden">Dark</span>
+                <span class="hidden dark:inline">Light</span>
+            </button>
+        </div>
 
         <!-- Ambient Teal & Cyan Aura -->
         <div class="pointer-events-none absolute inset-0" style="background: radial-gradient(circle at 50% 48%, rgba(40, 174, 184, 0.16) 0%, rgba(237, 248, 249, 0) 64%);"></div>
-        <div class="pointer-events-none absolute -top-28 -left-24 h-96 w-96 rounded-full bg-[#75c4ca]/25 blur-3xl"></div>
-        <div class="pointer-events-none absolute -bottom-28 -right-24 h-96 w-96 rounded-full bg-[#28aeb8]/20 blur-3xl"></div>
+        <div class="pointer-events-none absolute -top-28 -left-24 h-96 w-96 rounded-full bg-[#75c4ca]/25 dark:bg-cyan-500/10 blur-3xl"></div>
+        <div class="pointer-events-none absolute -bottom-28 -right-24 h-96 w-96 rounded-full bg-[#28aeb8]/20 dark:bg-teal-500/10 blur-3xl"></div>
 
         <!-- Blueprint Grid + Floating Stepped-E Silhouettes -->
         <svg class="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 1200 800" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -93,26 +129,26 @@
                     >
                 </div>
 
-                <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 mb-2">
+                <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100 mb-2">
                     Ethiopian Engineering Corporation
                 </h1>
-                <p class="text-slate-600 text-base sm:text-lg font-light">
+                <p class="text-slate-600 dark:text-slate-300 text-base sm:text-lg font-light">
                     Travel Requests & Approvals
                 </p>
             </div>
 
-            <x-auth-session-status class="mb-6 text-center text-emerald-600 text-sm font-medium" :status="session('status')" />
+            <x-auth-session-status class="mb-6 text-center text-emerald-600 dark:text-emerald-400 text-sm font-medium" :status="session('status')" />
 
-            <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="eec-login-card rounded-3xl shadow-2xl border overflow-hidden backdrop-blur-xl">
                 <div class="px-6 sm:px-10 pt-8 sm:pt-10 pb-10 sm:pb-12">
                     <form method="POST" action="{{ route('login') }}" class="space-y-6 sm:space-y-7">
                         @csrf
 
                         <div>
-                            <x-input-label for="email" :value="__('Email address')" class="text-slate-700 font-semibold text-base" />
+                            <x-input-label for="email" :value="__('Email address')" class="text-slate-700 dark:text-slate-200 font-semibold text-base" />
                             <x-text-input
                                 id="email"
-                                class="block mt-3 w-full bg-white border-slate-300 text-slate-900 placeholder-slate-400 focus:border-sky-500 focus:ring-sky-500 rounded-2xl py-3.5 sm:py-4 px-5 text-base shadow-sm transition-all duration-200"
+                                class="block mt-3 w-full bg-white dark:bg-slate-800/90 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:border-sky-500 focus:ring-sky-500 rounded-2xl py-3.5 sm:py-4 px-5 text-base shadow-sm transition-all duration-200"
                                 type="email"
                                 name="email"
                                 :value="old('email')"
@@ -120,22 +156,22 @@
                                 autofocus
                                 autocomplete="username"
                             />
-                            <x-input-error :messages="$errors->get('email')" class="mt-2 text-red-600 text-sm" />
+                            <x-input-error :messages="$errors->get('email')" class="mt-2 text-red-600 dark:text-red-400 text-sm" />
                         </div>
 
                         <div>
-                            <x-input-label for="password" :value="__('Password')" class="text-slate-700 font-semibold text-base" />
+                            <x-input-label for="password" :value="__('Password')" class="text-slate-700 dark:text-slate-200 font-semibold text-base" />
                             <div class="mt-3 flex items-stretch gap-2 sm:gap-3">
                                 <x-text-input
                                     id="password"
-                                    class="block w-full min-w-0 bg-white border-slate-300 text-slate-900 placeholder-slate-400 focus:border-sky-500 focus:ring-sky-500 rounded-2xl py-3.5 sm:py-4 px-5 text-base shadow-sm transition-all duration-200"
+                                    class="block w-full min-w-0 bg-white dark:bg-slate-800/90 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:border-sky-500 focus:ring-sky-500 rounded-2xl py-3.5 sm:py-4 px-5 text-base shadow-sm transition-all duration-200"
                                     type="password"
                                     name="password"
                                     required
                                     autocomplete="current-password"
                                 />
                                 <button type="button" id="toggle-password"
-                                    class="flex-shrink-0 inline-flex items-center justify-center px-3.5 sm:px-4 rounded-2xl border border-slate-300 bg-white text-slate-400 hover:text-sky-600 hover:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-500/40 transition"
+                                    class="flex-shrink-0 inline-flex items-center justify-center px-3.5 sm:px-4 rounded-2xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-400 dark:text-slate-300 hover:text-sky-600 dark:hover:text-cyan-400 hover:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-500/40 transition"
                                     aria-label="Show password"
                                     title="Show password">
                                     <svg id="eye-icon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -158,14 +194,14 @@
                                     class="w-5 h-5 rounded border-slate-300 text-sky-600 focus:ring-sky-500 transition-colors"
                                     name="remember"
                                 >
-                                <span class="ml-3 text-sm sm:text-base text-slate-600 group-hover:text-slate-700 transition-colors">
+                                <span class="ml-3 text-sm sm:text-base text-slate-600 dark:text-slate-300 group-hover:text-slate-700 dark:group-hover:text-slate-100 transition-colors">
                                     {{ __('Remember me') }}
                                 </span>
                             </label>
 
                             @if (Route::has('password.request'))
                                 <a href="{{ route('password.request') }}"
-                                   class="text-sm sm:text-base font-medium text-sky-600 hover:text-sky-700 transition-colors">
+                                   class="text-sm sm:text-base font-medium text-sky-600 dark:text-cyan-400 hover:text-sky-700 dark:hover:text-cyan-300 transition-colors">
                                     {{ __('Forgot password?') }}
                                 </a>
                             @endif
@@ -198,24 +234,31 @@
                                 toggle.setAttribute('title', show ? 'Hide password' : 'Show password');
                                 input.focus();
                             });
+                            const themeBtn = document.getElementById('loginThemeToggle');
+                            if (themeBtn) {
+                                themeBtn.addEventListener('click', () => {
+                                    const isDark = document.documentElement.classList.toggle('dark');
+                                    localStorage.setItem('theme', isDark ? 'dark' : 'light');
+                                });
+                            }
                         })();
                     </script>
                 </div>
 
-                <div class="bg-slate-50 border-t border-slate-200 px-6 sm:px-10 py-4 sm:py-5 text-center space-y-2">
-                    <p class="text-sm text-slate-600 font-medium">
+                <div class="eec-login-card-footer bg-slate-50 border-t border-slate-200 px-6 sm:px-10 py-4 sm:py-5 text-center space-y-2">
+                    <p class="text-sm text-slate-600 dark:text-slate-300 font-medium">
                         Secure access for EEC team members
                     </p>
-                    <p class="text-sm text-slate-500">
+                    <p class="text-sm text-slate-500 dark:text-slate-400">
                         Need an account?
-                        <a href="{{ route('register') }}" class="font-semibold text-sky-600 hover:text-sky-700">
+                        <a href="{{ route('register') }}" class="font-semibold text-sky-600 dark:text-cyan-400 hover:text-sky-700 dark:hover:text-cyan-300">
                             Request access
                         </a>
                     </p>
                 </div>
             </div>
 
-            <div class="mt-8 text-center text-sm text-slate-500">
+            <div class="mt-8 text-center text-sm text-slate-500 dark:text-slate-400">
                 © {{ date('Y') }} EEC Travel • All Rights Reserved
             </div>
             </div>
