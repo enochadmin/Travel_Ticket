@@ -186,12 +186,12 @@
                         @forelse ($travelRequests as $record)
                             @php
                                 $statusMap = [
-                                    'pending_pm' => 'bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300',
-                                    'pending_hod' => 'bg-purple-50 text-purple-800 dark:bg-purple-950/40 dark:text-purple-300',
-                                    'pending_commercial' => 'bg-purple-50 text-purple-800 dark:bg-purple-950/40 dark:text-purple-300',
-                                    'pending_ceo' => 'bg-indigo-50 text-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-300',
-                                    'approved' => 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300',
-                                    'rejected' => 'bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-rose-300',
+                                    'pending_pm' => 'bg-yellow-100 text-yellow-800 dark:bg-yellow-950/40 dark:text-yellow-300',
+                                    'pending_hod' => 'bg-yellow-100 text-yellow-800 dark:bg-yellow-950/40 dark:text-yellow-300',
+                                    'pending_commercial' => 'bg-yellow-100 text-yellow-800 dark:bg-yellow-950/40 dark:text-yellow-300',
+                                    'pending_ceo' => 'bg-yellow-100 text-yellow-800 dark:bg-yellow-950/40 dark:text-yellow-300',
+                                    'approved' => 'bg-green-100 text-green-700 dark:bg-green-950/40 dark:text-green-300',
+                                    'rejected' => 'bg-red-100 text-red-700 dark:bg-red-950/40 dark:text-red-300',
                                 ];
                             @endphp
                             <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition {{ $record->is_on_behalf ? 'border-l-4 border-l-amber-400' : '' }}">
@@ -224,7 +224,7 @@
                                 </td>
                                 <td class="px-5 py-4 text-xs text-gray-500 dark:text-slate-400 tabular-nums">{{ $record->travel_date }}</td>
                                 <td class="px-5 py-4 whitespace-nowrap">
-                                    <span class="px-2.5 py-1 rounded-full text-xs font-semibold {{ $statusMap[$record->status] ?? 'bg-gray-100 text-gray-700' }}">
+                                    <span class="px-2.5 py-1 rounded-full text-xs font-medium {{ $statusMap[$record->status] ?? 'bg-gray-100 text-gray-700' }}">
                                         {{ ucfirst(str_replace('_', ' ', $record->status)) }}
                                     </span>
                                 </td>

@@ -738,37 +738,36 @@
                             </button>
 
                             <div x-show="profileOpen" x-transition
-                                class="absolute right-0 top-full mt-2 w-60 bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-gray-100 dark:border-slate-700 z-50 overflow-hidden"
-                                style="display: none;">
+                                class="absolute right-0 top-full mt-2 w-64 max-w-[calc(100vw-2rem)] bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-gray-100 dark:border-slate-700 z-50 overflow-hidden"
+                                style="display: none; min-width: 16rem;">
                                 <div class="px-4 py-3 border-b border-gray-100 dark:border-slate-800 bg-gray-50/70 dark:bg-slate-800/60">
                                     <p class="text-sm font-bold text-gray-800 dark:text-slate-100 truncate">{{ Auth::user()->name }}</p>
                                     <p class="text-xs text-gray-500 dark:text-slate-400 truncate">{{ Auth::user()->email }}</p>
                                 </div>
                                 <div class="py-1.5">
                                     <a href="{{ route('profile.edit') }}"
-                                        class="flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-gray-700 dark:text-slate-200 hover:bg-cyan-50/70 dark:hover:bg-slate-800 transition {{ request()->routeIs('profile.*') ? 'text-cyan-700 dark:text-cyan-300 bg-cyan-50/50 dark:bg-slate-800/70' : '' }}">
-                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-gray-400 dark:text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        class="flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium whitespace-nowrap text-gray-700 dark:text-slate-200 hover:bg-cyan-50/70 dark:hover:bg-slate-800 transition {{ request()->routeIs('profile.*') ? 'text-cyan-700 dark:text-cyan-300 bg-cyan-50/50 dark:bg-slate-800/70' : '' }}">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 flex-shrink-0 text-gray-400 dark:text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                                         </svg>
-                                        My Profile
+                                        <span>My Profile</span>
                                     </a>
 
                                     <button type="button" data-theme-toggle
-                                        class="w-full flex items-center justify-between px-4 py-2.5 text-sm font-medium text-gray-700 dark:text-slate-200 hover:bg-cyan-50/70 dark:hover:bg-slate-800 transition text-left"
+                                        class="w-full flex items-center justify-between gap-3 px-4 py-2.5 text-sm font-medium whitespace-nowrap text-gray-700 dark:text-slate-200 hover:bg-cyan-50/70 dark:hover:bg-slate-800 transition text-left"
                                         aria-label="Toggle color theme">
-                                        <span class="flex items-center gap-2.5">
-                                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-amber-500 hidden dark:inline" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <span class="flex items-center gap-2.5 whitespace-nowrap">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 flex-shrink-0 text-amber-500 hidden dark:inline" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v2m0 14v2m9-9h-2M5 12H3m14.95 6.95-1.414-1.414M7.464 7.464 6.05 6.05m11.9 0-1.414 1.414M7.464 16.536 6.05 17.95M12 7a5 5 0 100 10 5 5 0 000-10z" />
                                             </svg>
-                                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400 inline dark:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 flex-shrink-0 text-slate-400 inline dark:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
                                             </svg>
                                             <span class="inline dark:hidden">Light Mode</span>
                                             <span class="hidden dark:inline">Dark Mode</span>
                                         </span>
-                                        <span class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-cyan-300">
-                                            <span class="inline dark:hidden">Switch</span>
-                                            <span class="hidden dark:inline">Switch</span>
+                                        <span class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-cyan-300 flex-shrink-0">
+                                            Switch
                                         </span>
                                     </button>
                                 </div>
@@ -777,11 +776,11 @@
                                         @csrf
                                         <a href="{{ route('logout') }}"
                                             onclick="event.preventDefault(); confirmationModal.show('Sign Out', 'Are you sure you want to sign out?', () => document.getElementById('logout-form').submit());"
-                                            class="flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 transition">
-                                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            class="flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium whitespace-nowrap text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 transition">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
                                             </svg>
-                                            Log Out
+                                            <span>Log Out</span>
                                         </a>
                                     </form>
                                 </div>

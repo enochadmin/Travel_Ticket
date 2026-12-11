@@ -87,33 +87,36 @@
                             <button type="button" @click="isOnBehalf = false"
                                 class="flex items-start gap-3 p-3.5 rounded-xl border text-left transition"
                                 :class="!isOnBehalf
-                                    ? 'border-[#00a8c6] bg-cyan-50/70 dark:bg-cyan-950/30 ring-2 ring-cyan-500/20'
-                                    : 'border-gray-200 dark:border-slate-700 hover:border-gray-300 dark:hover:border-slate-600'">
+                                    ? 'border-[#084c57] text-white shadow-sm ring-2 ring-cyan-500/25'
+                                    : 'border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-gray-300 dark:hover:border-slate-600'"
+                                :style="!isOnBehalf ? 'background: linear-gradient(135deg, #053841, #00a8c6);' : ''">
                                 <span class="mt-0.5 w-4 h-4 rounded-full border flex items-center justify-center flex-shrink-0"
-                                    :class="!isOnBehalf ? 'border-[#00a8c6] bg-[#00a8c6]' : 'border-gray-300 dark:border-slate-600'">
-                                    <span class="w-1.5 h-1.5 rounded-full bg-white" x-show="!isOnBehalf"></span>
+                                    :class="!isOnBehalf ? 'border-white bg-white' : 'border-gray-300 dark:border-slate-600'">
+                                    <span class="w-2 h-2 rounded-full bg-[#084c57]" x-show="!isOnBehalf"></span>
                                 </span>
                                 <div>
-                                    <p class="text-sm font-bold text-gray-800 dark:text-slate-100">For Myself</p>
-                                    <p class="text-xs text-gray-500 dark:text-slate-400 mt-0.5">Booked under {{ Auth::user()->name }}</p>
+                                    <p class="text-sm font-bold" :class="!isOnBehalf ? 'text-white' : 'text-gray-800 dark:text-slate-100'">For Myself</p>
+                                    <p class="text-xs mt-0.5" :class="!isOnBehalf ? 'text-cyan-100' : 'text-gray-500 dark:text-slate-400'">Booked under {{ Auth::user()->name }}</p>
                                 </div>
                             </button>
 
                             <button type="button" @click="isOnBehalf = true"
                                 class="flex items-start gap-3 p-3.5 rounded-xl border text-left transition"
                                 :class="isOnBehalf
-                                    ? 'border-amber-500 bg-amber-50/80 dark:bg-amber-950/30 ring-2 ring-amber-500/20'
-                                    : 'border-gray-200 dark:border-slate-700 hover:border-gray-300 dark:hover:border-slate-600'">
+                                    ? 'border-amber-600 text-white shadow-sm ring-2 ring-amber-500/25'
+                                    : 'border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-gray-300 dark:hover:border-slate-600'"
+                                :style="isOnBehalf ? 'background: linear-gradient(135deg, #b45309, #f59e0b);' : ''">
                                 <span class="mt-0.5 w-4 h-4 rounded-full border flex items-center justify-center flex-shrink-0"
-                                    :class="isOnBehalf ? 'border-amber-500 bg-amber-500' : 'border-gray-300 dark:border-slate-600'">
-                                    <span class="w-1.5 h-1.5 rounded-full bg-white" x-show="isOnBehalf"></span>
+                                    :class="isOnBehalf ? 'border-white bg-white' : 'border-gray-300 dark:border-slate-600'">
+                                    <span class="w-2 h-2 rounded-full bg-amber-600" x-show="isOnBehalf"></span>
                                 </span>
                                 <div>
                                     <div class="flex items-center gap-2">
-                                        <p class="text-sm font-bold text-gray-800 dark:text-slate-100">On Behalf of Someone Else</p>
-                                        <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300">Flagged</span>
+                                        <p class="text-sm font-bold" :class="isOnBehalf ? 'text-white' : 'text-gray-800 dark:text-slate-100'">On Behalf of Someone Else</p>
+                                        <span class="px-1.5 py-0.5 rounded text-[10px] font-bold"
+                                            :class="isOnBehalf ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300'">Flagged</span>
                                     </div>
-                                    <p class="text-xs text-gray-500 dark:text-slate-400 mt-0.5">Ticket stands out as delegated</p>
+                                    <p class="text-xs mt-0.5" :class="isOnBehalf ? 'text-amber-100' : 'text-gray-500 dark:text-slate-400'">Ticket stands out as delegated</p>
                                 </div>
                             </button>
                         </div>
@@ -235,15 +238,17 @@
                             <button type="button" @click="flightType = 'national'"
                                 class="px-4 py-2.5 rounded-xl border text-sm font-semibold transition flex items-center justify-center gap-2"
                                 :class="flightType === 'national'
-                                    ? 'border-[#00a8c6] bg-cyan-50/70 dark:bg-cyan-950/30 text-[#084c57] dark:text-cyan-200 ring-2 ring-cyan-500/20'
-                                    : 'border-gray-200 dark:border-slate-700 text-gray-600 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800'">
+                                    ? 'border-[#084c57] text-white shadow-sm ring-2 ring-cyan-500/25'
+                                    : 'border-gray-200 dark:border-slate-700 text-gray-600 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800'"
+                                :style="flightType === 'national' ? 'background: linear-gradient(135deg, #053841, #00a8c6);' : ''">
                                 Domestic / National
                             </button>
                             <button type="button" @click="flightType = 'international'"
                                 class="px-4 py-2.5 rounded-xl border text-sm font-semibold transition flex items-center justify-center gap-2"
                                 :class="flightType === 'international'
-                                    ? 'border-[#00a8c6] bg-cyan-50/70 dark:bg-cyan-950/30 text-[#084c57] dark:text-cyan-200 ring-2 ring-cyan-500/20'
-                                    : 'border-gray-200 dark:border-slate-700 text-gray-600 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800'">
+                                    ? 'border-[#084c57] text-white shadow-sm ring-2 ring-cyan-500/25'
+                                    : 'border-gray-200 dark:border-slate-700 text-gray-600 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800'"
+                                :style="flightType === 'international' ? 'background: linear-gradient(135deg, #053841, #00a8c6);' : ''">
                                 International
                             </button>
                         </div>
