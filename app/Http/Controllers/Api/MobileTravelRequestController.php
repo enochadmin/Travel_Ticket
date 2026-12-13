@@ -144,6 +144,9 @@ class MobileTravelRequestController extends MobileApiController
 
         $travelRequest = new TravelRequest($validated);
         $travelRequest->user_id = $user->id;
+        $travelRequest->booking_category = $travelRequest->is_on_behalf
+            ? TravelRequest::CATEGORY_ON_BEHALF
+            : TravelRequest::CATEGORY_FOR_SELF;
         // Skip the PM stage when the requester is a PM, or when the project's assigned
         // manager is a Commercial Director (no PM assigned — goes straight to the director).
         $travelRequest->status = $user->hasRole('ceo')

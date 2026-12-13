@@ -88,9 +88,17 @@
 
                     <span class="h-4 w-px bg-gray-200 dark:bg-slate-700 mx-1 hidden sm:inline-block"></span>
 
-                    {{-- Delegated / On Behalf filter --}}
-                    @php $isDelegated = !empty($filters['delegated_only']); @endphp
-                    <a href="{{ $isDelegated ? route('travel-requests.index', array_filter(request()->except(['delegated_only', 'page']))) : route('travel-requests.index', array_merge(request()->except(['delegated_only', 'page']), ['delegated_only' => 1])) }}"
+                    {{-- Delegated / On Behalf & For Self filters --}}
+                    @php
+                        $isForSelf = ($filters['booking_category'] ?? '') === 'for_self';
+                        $isDelegated = !empty($filters['delegated_only']);
+                    @endphp
+                    <a href="{{ $isForSelf ? route('travel-requests.index', array_filter(request()->except(['booking_category', 'page']))) : route('travel-requests.index', array_merge(request()->except(['booking_category', 'delegated_only', 'page']), ['booking_category' => 'for_self'])) }}"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition {{ $isForSelf ? 'bg-[#084c57] text-white shadow-sm' : 'bg-teal-50 dark:bg-teal-950/40 text-[#084c57] dark:text-teal-300 border border-teal-200/80 dark:border-teal-800/60 hover:bg-teal-100 dark:hover:bg-teal-900/40' }}">
+                        <span class="w-1.5 h-1.5 rounded-full {{ $isForSelf ? 'bg-white' : 'bg-[#00a8c6]' }}"></span>
+                        For Self
+                    </a>
+                    <a href="{{ $isDelegated ? route('travel-requests.index', array_filter(request()->except(['delegated_only', 'page']))) : route('travel-requests.index', array_merge(request()->except(['delegated_only', 'booking_category', 'page']), ['delegated_only' => 1])) }}"
                         class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition {{ $isDelegated ? 'bg-amber-500 text-white shadow-sm' : 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60 hover:bg-amber-100 dark:hover:bg-amber-900/40' }}">
                         <span class="w-1.5 h-1.5 rounded-full {{ $isDelegated ? 'bg-white' : 'bg-amber-500' }}"></span>
                         On Behalf Only
@@ -113,6 +121,9 @@
                 @endif
                 @if(!empty($filters['delegated_only']))
                     <input type="hidden" name="delegated_only" value="1">
+                @endif
+                @if(!empty($filters['booking_category']))
+                    <input type="hidden" name="booking_category" value="{{ $filters['booking_category'] }}">
                 @endif
                 @if(!empty($filters['head_office_only']))
                     <input type="hidden" name="head_office_only" value="1">
@@ -248,9 +259,13 @@
                                                 <span class="font-semibold text-gray-800 dark:text-slate-100 truncate">
                                                     {{ $travelerName }}
                                                 </span>
-                                                @if($travelRequest->is_on_behalf)
+                                                @if($travelRequest->is_on_behalf || $travelRequest->isOnBehalfCategory())
                                                     <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide bg-amber-100 text-amber-800 border border-amber-200 dark:bg-amber-900/60 dark:text-amber-200 dark:border-amber-700">
                                                         On Behalf
+                                                    </span>
+                                                @elseif($travelRequest->isForSelf())
+                                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide bg-teal-50 text-[#084c57] border border-teal-200 dark:bg-teal-900/50 dark:text-teal-200 dark:border-teal-700">
+                                                        For Self
                                                     </span>
                                                 @endif
                                             </div>

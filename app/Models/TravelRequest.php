@@ -8,9 +8,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class TravelRequest extends Model
 {
+    public const CATEGORY_FOR_SELF = 'for_self';
+    public const CATEGORY_ON_BEHALF = 'on_behalf';
+
     protected $fillable = [
         'user_id',
         'is_on_behalf',
+        'booking_category',
         'traveler_name',
         'traveler_department',
         'phone_number',
@@ -52,6 +56,30 @@ class TravelRequest extends Model
         return is_array($this->additional_passengers)
             ? array_values(array_filter($this->additional_passengers))
             : [];
+    }
+
+    public function isCategorized(): bool
+    {
+        return in_array($this->booking_category, [self::CATEGORY_FOR_SELF, self::CATEGORY_ON_BEHALF], true);
+    }
+
+    public function isForSelf(): bool
+    {
+        return $this->booking_category === self::CATEGORY_FOR_SELF;
+    }
+
+    public function isOnBehalfCategory(): bool
+    {
+        return $this->booking_category === self::CATEGORY_ON_BEHALF;
+    }
+
+    public function bookingCategoryLabel(): ?string
+    {
+        return match ($this->booking_category) {
+            self::CATEGORY_FOR_SELF => 'For Self',
+            self::CATEGORY_ON_BEHALF => 'On Behalf',
+            default => null,
+        };
     }
 
     public function primaryTravelerName(): string

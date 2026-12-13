@@ -107,6 +107,7 @@ class TravelRequestController extends Controller
         $projectId = $request->query('project_id');
         $headOfficeOnly = $request->boolean('head_office_only');
         $delegatedOnly = $request->boolean('delegated_only');
+        $bookingCategory = $request->query('booking_category');
         $dateFrom = $request->query('date_from');
         $dateTo = $request->query('date_to');
         $keyword = trim((string) $request->query('keyword', ''));
@@ -137,6 +138,10 @@ class TravelRequestController extends Controller
 
         if ($delegatedOnly) {
             $query->where('is_on_behalf', true);
+        }
+
+        if (in_array($bookingCategory, [TravelRequest::CATEGORY_FOR_SELF, TravelRequest::CATEGORY_ON_BEHALF], true)) {
+            $query->where('booking_category', $bookingCategory);
         }
 
         if ($flightType) {
@@ -182,6 +187,7 @@ class TravelRequestController extends Controller
             'project_id' => $projectId,
             'head_office_only' => $headOfficeOnly,
             'delegated_only' => $delegatedOnly,
+            'booking_category' => $bookingCategory,
             'flight_type' => $flightType,
             'date_from' => $dateFrom,
             'date_to' => $dateTo,
@@ -226,8 +232,9 @@ class TravelRequestController extends Controller
 
             $cities = $this->citiesForSelect(old('origin'), old('destination'));
             $cachedPhone = $this->resolveCachedPhone($user);
+            $showBookingCategoryPopup = ! $user->hasSeenBookingCategoryGuide() && ! session()->has('errors');
 
-            return view('travel_requests.create', compact('preselectedProject', 'projects', 'cities', 'cachedPhone'));
+            return view('travel_requests.create', compact('preselectedProject', 'projects', 'cities', 'cachedPhone', 'showBookingCategoryPopup'));
         }
 
         // Privileged roles can select any project (or use a preselected one)
@@ -239,8 +246,9 @@ class TravelRequestController extends Controller
 
         $cities = $this->citiesForSelect(old('origin'), old('destination'));
         $cachedPhone = $this->resolveCachedPhone($user);
+        $showBookingCategoryPopup = ! $user->hasSeenBookingCategoryGuide() && ! session()->has('errors');
 
-        return view('travel_requests.create', compact('preselectedProject', 'projects', 'cities', 'cachedPhone'));
+        return view('travel_requests.create', compact('preselectedProject', 'projects', 'cities', 'cachedPhone', 'showBookingCategoryPopup'));
     }
 
     public function store(Request $request)
@@ -272,10 +280,17 @@ class TravelRequestController extends Controller
         $travelRequest = new TravelRequest($validated);
         $travelRequest->user_id = Auth::id();
         $travelRequest->is_on_behalf = (bool) ($validated['is_on_behalf'] ?? false);
+        $travelRequest->booking_category = $travelRequest->is_on_behalf
+            ? TravelRequest::CATEGORY_ON_BEHALF
+            : TravelRequest::CATEGORY_FOR_SELF;
         $travelRequest->traveler_name = $travelRequest->is_on_behalf ? ($validated['traveler_name'] ?? null) : null;
         $travelRequest->traveler_department = $travelRequest->is_on_behalf ? ($validated['traveler_department'] ?? null) : null;
         $travelRequest->phone_number = $validated['phone_number'] ?? null;
         $travelRequest->project_id = $request->project_id;
+
+        if (! $user->hasSeenBookingCategoryGuide()) {
+            $user->forceFill(['booking_category_guide_seen_at' => now()])->save();
+        }
 
         if (filled($travelRequest->phone_number)) {
             Cache::put('user_last_phone_' . $user->id, $travelRequest->phone_number, now()->addDays(90));

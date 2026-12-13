@@ -68,9 +68,13 @@
                     @endif
                 </div>
                 <div class="flex items-center gap-2 flex-wrap">
-                    @if($travelRequest->is_on_behalf)
+                    @if($travelRequest->is_on_behalf || $travelRequest->isOnBehalfCategory())
                         <span class="px-3 py-1 rounded-full text-xs font-bold bg-amber-400 text-slate-950 shadow-sm">
                             On Behalf Ticket
+                        </span>
+                    @elseif($travelRequest->isForSelf())
+                        <span class="px-3 py-1 rounded-full text-xs font-bold bg-teal-100 text-[#053841] shadow-sm">
+                            For Self Ticket
                         </span>
                     @endif
                     <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border {{ $s['color'] }}">

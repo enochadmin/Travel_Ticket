@@ -113,9 +113,13 @@
                                     <td class="px-5 py-4">
                                         <div class="flex items-center gap-2 flex-wrap">
                                             <span class="font-semibold text-gray-800 dark:text-slate-100">{{ $ticket->primaryTravelerName() }}</span>
-                                            @if($ticket->is_on_behalf)
+                                            @if($ticket->is_on_behalf || $ticket->isOnBehalfCategory())
                                                 <span class="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200">
                                                     On Behalf
+                                                </span>
+                                            @elseif($ticket->isForSelf())
+                                                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase bg-teal-50 text-[#084c57] border border-teal-200 dark:bg-teal-900/50 dark:text-teal-200 dark:border-teal-700">
+                                                    For Self
                                                 </span>
                                             @endif
                                         </div>
