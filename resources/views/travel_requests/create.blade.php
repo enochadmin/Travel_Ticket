@@ -90,8 +90,10 @@
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             {{-- Option 1: For Myself --}}
                             <button type="button" @click="isOnBehalf = false"
-                                class="relative flex items-start gap-3.5 p-4 rounded-xl border-2 text-left transition-all duration-150 bg-white dark:bg-slate-900 border-gray-200 dark:border-slate-700 hover:border-gray-300"
-                                :style="!isOnBehalf ? 'border-color: #084c57; background-color: rgba(0, 168, 198, 0.08);' : ''">
+                                class="relative flex items-start rounded-xl text-left transition-all duration-150 bg-white dark:bg-slate-900"
+                                :style="!isOnBehalf
+                                    ? 'gap: 1rem; padding: 1.125rem 1.25rem; border: 2px solid #084c57; background-color: rgba(0, 168, 198, 0.06);'
+                                    : 'gap: 1rem; padding: 1.125rem 1.25rem; border: 2px solid #cbd5e1;'">
                                 <div class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 transition-colors"
                                     :style="!isOnBehalf ? 'background-color: #053841; color: #ffffff;' : 'background-color: #f1f5f9; color: #475569;'">
                                     <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -99,13 +101,13 @@
                                     </svg>
                                 </div>
                                 <div class="flex-1 min-w-0 pr-6">
-                                    <p class="text-sm font-bold text-gray-900 dark:text-slate-100">For Myself</p>
-                                    <p class="text-xs text-gray-600 dark:text-slate-300 mt-1 leading-relaxed">
+                                    <p class="text-sm font-bold text-gray-900 dark:text-slate-100" style="line-height: 1.4;">For Myself</p>
+                                    <p class="text-xs text-gray-600 dark:text-slate-300" style="margin-top: 0.375rem; line-height: 1.6;">
                                         Booked under <span class="font-semibold text-gray-900 dark:text-cyan-300">{{ Auth::user()->name }}</span>. Faster checkout using your profile.
                                     </p>
                                 </div>
-                                <span class="absolute top-4 right-4 w-5 h-5 rounded-full border-2 flex items-center justify-center transition-colors border-gray-300 dark:border-slate-600"
-                                    :style="!isOnBehalf ? 'border-color: #053841; background-color: #053841;' : ''">
+                                <span class="absolute top-4 right-4 w-5 h-5 rounded-full flex items-center justify-center transition-colors"
+                                    :style="!isOnBehalf ? 'border: 2px solid #053841; background-color: #053841;' : 'border: 2px solid #cbd5e1;'">
                                     <svg x-show="!isOnBehalf" xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 text-white" viewBox="0 0 20 20" fill="currentColor">
                                         <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
                                     </svg>
@@ -114,8 +116,10 @@
 
                             {{-- Option 2: On Behalf of Someone Else --}}
                             <button type="button" @click="isOnBehalf = true"
-                                class="relative flex items-start gap-3.5 p-4 rounded-xl border-2 text-left transition-all duration-150 bg-white dark:bg-slate-900 border-gray-200 dark:border-slate-700 hover:border-gray-300"
-                                :style="isOnBehalf ? 'border-color: #d97706; background-color: rgba(245, 158, 11, 0.10);' : ''">
+                                class="relative flex items-start rounded-xl text-left transition-all duration-150 bg-white dark:bg-slate-900"
+                                :style="isOnBehalf
+                                    ? 'gap: 1rem; padding: 1.125rem 1.25rem; border: 2px solid #d97706; background-color: rgba(245, 158, 11, 0.08);'
+                                    : 'gap: 1rem; padding: 1.125rem 1.25rem; border: 2px solid #cbd5e1;'">
                                 <div class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 transition-colors"
                                     :style="isOnBehalf ? 'background-color: #d97706; color: #ffffff;' : 'background-color: #f1f5f9; color: #475569;'">
                                     <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -124,17 +128,17 @@
                                 </div>
                                 <div class="flex-1 min-w-0 pr-6">
                                     <div class="flex flex-wrap items-center gap-2">
-                                        <p class="text-sm font-bold text-gray-900 dark:text-slate-100">On Behalf of Someone Else</p>
+                                        <p class="text-sm font-bold text-gray-900 dark:text-slate-100" style="line-height: 1.4;">On Behalf of Someone Else</p>
                                         <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide bg-amber-100 text-amber-800 border border-amber-200 dark:bg-amber-900/60 dark:text-amber-200 dark:border-amber-700">
                                             Delegated
                                         </span>
                                     </div>
-                                    <p class="text-xs text-gray-600 dark:text-slate-300 mt-1 leading-relaxed">
+                                    <p class="text-xs text-gray-600 dark:text-slate-300" style="margin-top: 0.375rem; line-height: 1.6;">
                                         Book for a colleague or guest and enter their traveler details below.
                                     </p>
                                 </div>
-                                <span class="absolute top-4 right-4 w-5 h-5 rounded-full border-2 flex items-center justify-center transition-colors border-gray-300 dark:border-slate-600"
-                                    :style="isOnBehalf ? 'border-color: #d97706; background-color: #d97706;' : ''">
+                                <span class="absolute top-4 right-4 w-5 h-5 rounded-full flex items-center justify-center transition-colors"
+                                    :style="isOnBehalf ? 'border: 2px solid #d97706; background-color: #d97706;' : 'border: 2px solid #cbd5e1;'">
                                     <svg x-show="isOnBehalf" xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 text-white" viewBox="0 0 20 20" fill="currentColor">
                                         <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
                                     </svg>
@@ -468,79 +472,82 @@
         <div x-show="showPreviewModal" x-cloak class="fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true" style="display: none;">
             <div class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm transition-opacity" @click="showPreviewModal = false"></div>
             <div class="flex min-h-full items-center justify-center p-4">
-                <div class="relative w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-700 shadow-2xl overflow-hidden">
-                    <div class="px-5 py-4 text-white flex items-center justify-between gap-3"
-                        style="background: linear-gradient(135deg, #053841 0%, #084c57 55%, #00a8c6 100%); color: #ffffff;">
+                <div class="relative w-full rounded-2xl bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-700 shadow-2xl overflow-hidden"
+                    style="max-width: 34rem;">
+                    <div class="text-white flex items-center justify-between gap-3"
+                        style="padding: 1.375rem 1.75rem; background: linear-gradient(135deg, #053841 0%, #084c57 55%, #00a8c6 100%); color: #ffffff;">
                         <div>
-                            <p class="text-[10px] font-bold uppercase tracking-widest" style="color: #a5f3fc;">Confirm Ticket</p>
-                            <h3 class="text-base font-bold" style="color: #ffffff;">Ticket Summary</h3>
+                            <p class="text-[11px] font-bold uppercase tracking-widest" style="color: #a5f3fc; line-height: 1.4;">Confirm Ticket</p>
+                            <h3 class="text-lg font-bold mt-1" style="color: #ffffff; line-height: 1.35;">Ticket Summary</h3>
                         </div>
-                        <span x-show="isOnBehalf" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold"
+                        <span x-show="isOnBehalf" class="px-3 py-1 rounded-full text-xs font-bold"
                             style="background-color: #fbbf24; color: #0f172a;">
                             On Behalf
                         </span>
-                        <span x-show="!isOnBehalf" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold"
+                        <span x-show="!isOnBehalf" class="px-3 py-1 rounded-full text-xs font-bold"
                             style="background-color: #67e8f9; color: #0f172a;">
                             For Self
                         </span>
                     </div>
 
-                    <div class="p-5 space-y-4">
-                        <div class="rounded-xl bg-gray-50 dark:bg-slate-800/70 border border-gray-200 dark:border-slate-700 p-3.5 flex items-center justify-between gap-3">
+                    <div style="padding: 1.75rem; display: flex; flex-direction: column; gap: 1.25rem;">
+                        <div class="rounded-xl bg-gray-50 dark:bg-slate-800/70 border border-gray-200 dark:border-slate-700 flex items-center justify-between gap-4"
+                            style="padding: 1rem 1.25rem;">
                             <div class="min-w-0">
-                                <p class="text-[10px] font-bold uppercase tracking-wider text-gray-400">From</p>
-                                <p class="text-sm font-bold text-gray-800 dark:text-slate-100 truncate" x-text="originCity || '—'"></p>
+                                <p class="text-[10px] font-bold uppercase tracking-wider text-gray-400" style="line-height: 1.4;">From</p>
+                                <p class="text-sm font-bold text-gray-800 dark:text-slate-100 truncate mt-0.5" x-text="originCity || '—'"></p>
                             </div>
                             <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-[#00a8c6] flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3" />
                             </svg>
                             <div class="min-w-0 text-right">
-                                <p class="text-[10px] font-bold uppercase tracking-wider text-gray-400">To</p>
-                                <p class="text-sm font-bold text-gray-800 dark:text-slate-100 truncate" x-text="destinationCity || '—'"></p>
+                                <p class="text-[10px] font-bold uppercase tracking-wider text-gray-400" style="line-height: 1.4;">To</p>
+                                <p class="text-sm font-bold text-gray-800 dark:text-slate-100 truncate mt-0.5" x-text="destinationCity || '—'"></p>
                             </div>
                         </div>
 
-                        <dl class="space-y-2.5 text-xs">
-                            <div class="flex justify-between gap-3">
+                        <dl class="text-xs" style="display: flex; flex-direction: column; gap: 0.875rem; line-height: 1.6;">
+                            <div class="flex justify-between gap-4">
                                 <dt class="text-gray-400">Category</dt>
                                 <dd class="font-bold text-gray-800 dark:text-slate-100 text-right"
                                     x-text="isOnBehalf ? 'On Behalf of Someone Else' : 'For Myself'"></dd>
                             </div>
-                            <div class="flex justify-between gap-3">
+                            <div class="flex justify-between gap-4">
                                 <dt class="text-gray-400">Traveler</dt>
                                 <dd class="font-semibold text-gray-800 dark:text-slate-100 text-right"
                                     x-text="isOnBehalf ? (travelerName || '—') : @js(Auth::user()->name)"></dd>
                             </div>
-                            <div class="flex justify-between gap-3">
+                            <div class="flex justify-between gap-4">
                                 <dt class="text-gray-400">Phone Number</dt>
                                 <dd class="font-semibold text-gray-800 dark:text-slate-100 text-right" x-text="phoneNumber || '—'"></dd>
                             </div>
-                            <div class="flex justify-between gap-3">
+                            <div class="flex justify-between gap-4">
                                 <dt class="text-gray-400">Travel Date</dt>
                                 <dd class="font-semibold text-gray-800 dark:text-slate-100 text-right">
                                     <span x-text="travelDate || '—'"></span>
                                     <span x-show="returnDate" x-text="' → ' + returnDate" class="text-gray-400"></span>
                                 </dd>
                             </div>
-                            <div class="flex justify-between gap-3">
+                            <div class="flex justify-between gap-4">
                                 <dt class="text-gray-400">Flight & Passengers</dt>
                                 <dd class="font-semibold text-gray-800 dark:text-slate-100 text-right capitalize"
                                     x-text="flightType + ' • ' + passengerCount + ' pax'"></dd>
                             </div>
-                            <div class="flex justify-between gap-3">
+                            <div class="flex justify-between gap-4">
                                 <dt class="text-gray-400">Purpose</dt>
-                                <dd class="font-semibold text-gray-800 dark:text-slate-100 text-right max-w-[230px] truncate" x-text="purpose || '—'"></dd>
+                                <dd class="font-semibold text-gray-800 dark:text-slate-100 text-right max-w-[260px] truncate" x-text="purpose || '—'"></dd>
                             </div>
                         </dl>
                     </div>
 
-                    <div class="px-5 py-3.5 bg-gray-50 dark:bg-slate-800 border-t border-gray-100 dark:border-slate-800 flex items-center justify-end gap-2.5">
+                    <div class="bg-gray-50 dark:bg-slate-800 border-t border-gray-100 dark:border-slate-800 flex items-center justify-end gap-3"
+                        style="padding: 1.125rem 1.75rem;">
                         <button type="button" @click="showPreviewModal = false"
-                            class="px-4 py-2 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-gray-600 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-700 transition">
+                            class="px-5 py-2.5 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-gray-600 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-700 transition">
                             Edit Details
                         </button>
                         <button type="button" @click="confirmSubmit()" :disabled="isSubmitting"
-                            class="px-5 py-2 rounded-xl text-xs font-bold shadow-sm hover:opacity-95 transition disabled:opacity-60"
+                            class="px-6 py-2.5 rounded-xl text-xs font-bold shadow-sm hover:opacity-95 transition disabled:opacity-60"
                             style="background: linear-gradient(135deg,#053841,#00a8c6); color: #ffffff;">
                             <span x-text="isSubmitting ? 'Submitting...' : 'Confirm & Submit'"></span>
                         </button>
