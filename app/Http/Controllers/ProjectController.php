@@ -157,14 +157,50 @@ class ProjectController extends Controller
 
         $canManageMembers = $this->canManageMembers($user, $project);
         $availableUsers = collect();
-        if ($canManageMembers) {
-            $availableUsers = User::with(['roles', 'project'])
-                ->whereDoesntHave('projects', fn($q) => $q->whereKey($project->id))
-                ->orderBy('name')
-                ->get();
-        }
 
-        return view('projects.show', compact('project', 'stats', 'pendingRequests', 'canManageMembers', 'availableUsers'));
+        $allTickets = $project->travelRequests->sortByDesc('created_at')->values();
+        $currentYear = (int) now()->year;
+
+        $monthlyData = collect(range(1, 12))->map(function ($m) use ($allTickets, $currentYear) {
+            $subset = $allTickets->filter(fn ($t) => $t->created_at && (int) $t->created_at->year === $currentYear && (int) $t->created_at->month === $m);
+            return [
+                'label' => \Carbon\Carbon::create($currentYear, $m, 1)->format('M'),
+                'total' => $subset->count(),
+                'approved' => $subset->where('status', 'approved')->count(),
+            ];
+        })->values();
+
+        $quarterlyData = collect(range(1, 4))->map(function ($q) use ($allTickets, $currentYear) {
+            $subset = $allTickets->filter(fn ($t) => $t->created_at && (int) $t->created_at->year === $currentYear && (int) ceil($t->created_at->month / 3) === $q);
+            return [
+                'label' => 'Q' . $q . ' ' . $currentYear,
+                'total' => $subset->count(),
+                'approved' => $subset->where('status', 'approved')->count(),
+            ];
+        })->values();
+
+        $years = $allTickets->pluck('created_at')->filter()->map(fn ($d) => (int) $d->year)->unique()->sort()->values();
+        if (!$years->contains($currentYear)) {
+            $years->push($currentYear);
+            $years = $years->sort()->values();
+        }
+        $yearlyData = $years->map(function ($yr) use ($allTickets) {
+            $subset = $allTickets->filter(fn ($t) => $t->created_at && (int) $t->created_at->year === $yr);
+            return [
+                'label' => (string) $yr,
+                'total' => $subset->count(),
+                'approved' => $subset->where('status', 'approved')->count(),
+            ];
+        })->values();
+
+        $periodReport = [
+            'year' => $currentYear,
+            'monthly' => $monthlyData,
+            'quarterly' => $quarterlyData,
+            'yearly' => $yearlyData,
+        ];
+
+        return view('projects.show', compact('project', 'stats', 'pendingRequests', 'canManageMembers', 'availableUsers', 'periodReport'));
     }
 
     public function edit(Project $project)

@@ -7,91 +7,428 @@
     <link rel="icon" type="image/svg+xml" href="{{ asset('images/favicon.svg') }}">
     <link rel="icon" type="image/png" href="{{ asset('images/eec-logo.png') }}">
 
-    <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
     <style>
-        body { font-family: 'Instrument Sans', sans-serif; }
-
         :root {
             --primary: #0ea5e9;
             --accent: #facc15;
+            --eec-cyan: #22c1d6;
+            --eec-teal: #084c57;
+
+            --bg-page: #060b10;
+            --bg-surface: #0b131b;
+            --bg-card: #101a24;
+            --bg-card-hover: #14212e;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --text-soft: #cbd5e1;
+            --border-subtle: rgba(148, 163, 184, 0.16);
+            --border-strong: rgba(34, 193, 214, 0.35);
+
+            --stage-bg: radial-gradient(circle at 50% 45%, rgba(34, 193, 214, 0.22) 0%, #05161f 58%, #020b10 100%);
+            --stage-border: rgba(34, 193, 214, 0.28);
+            --stage-grid-opacity: 0.14;
+            --stage-shadow: 0 32px 72px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(34, 193, 214, 0.14);
+
+            --eec-word-stop-1: #f0fdff;
+            --eec-word-stop-2: #a5f3fc;
+            --eec-word-stop-3: #22c1d6;
         }
 
+        body {
+            font-family: 'Instrument Sans', sans-serif;
+            background: var(--bg-page);
+            color: var(--text-main);
+            transition: background-color 0.25s ease, color 0.25s ease;
+        }
+
+        body.light-mode {
+            --bg-page: #f4fbfb;
+            --bg-surface: #edf8f9;
+            --bg-card: #ffffff;
+            --bg-card-hover: #f8feff;
+            --text-main: #08333b;
+            --text-muted: #476268;
+            --text-soft: #1e4249;
+            --border-subtle: rgba(8, 76, 87, 0.14);
+            --border-strong: rgba(0, 168, 198, 0.4);
+
+            --stage-bg: linear-gradient(135deg, #f4fbfb 0%, #edf8f9 55%, rgba(211, 238, 240, 0.85) 100%);
+            --stage-border: rgba(13, 151, 161, 0.26);
+            --stage-grid-opacity: 0.2;
+            --stage-shadow: 0 24px 60px rgba(8, 76, 87, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+
+            --eec-word-stop-1: #0b6270;
+            --eec-word-stop-2: #084c57;
+            --eec-word-stop-3: #053841;
+        }
+
+        /* ============ Hero & Navigation ============ */
         .hero-bg {
-            background: linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.85)),
-                        url('{{ asset('images/landing-bg.jpg') }}');
+            position: relative;
+            background:
+                radial-gradient(ellipse 80% 55% at 50% 35%, rgba(0, 168, 198, 0.14), transparent 65%),
+                linear-gradient(180deg, #030a0f 0%, #06131c 65%, var(--bg-page) 100%);
+        }
+
+        .light-mode .hero-bg {
+            background:
+                radial-gradient(ellipse 80% 60% at 75% 40%, rgba(34, 193, 214, 0.16), transparent 65%),
+                linear-gradient(180deg, rgba(244, 251, 251, 0.82) 0%, rgba(237, 248, 249, 0.92) 70%, var(--bg-page) 100%),
+                url('{{ asset('images/landing-bg.jpg') }}');
             background-size: cover;
             background-position: center;
         }
 
         .nav-blur {
-            backdrop-filter: blur(12px);
-            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(14px);
+            background: rgba(6, 11, 16, 0.78);
+            border-bottom: 1px solid var(--border-subtle);
         }
 
-        .card-hover:hover {
-            transform: translateY(-10px);
-            transition: 0.3s ease;
+        .light-mode .nav-blur {
+            background: rgba(244, 251, 251, 0.85);
         }
 
+        .surface-band {
+            background: var(--bg-surface);
+            border-top: 1px solid var(--border-subtle);
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .surface-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.28s ease, background-color 0.28s ease, box-shadow 0.28s ease;
+        }
+
+        .surface-card:hover {
+            transform: translateY(-6px);
+            background: var(--bg-card-hover);
+            border-color: var(--border-strong);
+            box-shadow: 0 20px 40px rgba(0, 168, 198, 0.08);
+        }
+
+        .text-muted-theme { color: var(--text-muted); }
+        .text-soft-theme { color: var(--text-soft); }
+
+        .btn-secondary {
+            border: 1px solid var(--border-subtle);
+            color: var(--text-main);
+            background: rgba(255, 255, 255, 0.03);
+            transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--border-strong);
+            background: rgba(34, 193, 214, 0.08);
+            transform: translateY(-1px);
+        }
+
+        .light-mode .btn-secondary {
+            background: rgba(255, 255, 255, 0.7);
+        }
+
+        /* ============ Scroll Reveal ============ */
         .fade-in {
             opacity: 0;
-            transform: translateY(20px);
-            transition: all 0.8s ease;
+            transform: translateY(18px);
+            transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
         }
 
         .fade-in.show {
             opacity: 1;
             transform: translateY(0);
         }
-        .theme-toggle {
-            width: 36px;
-            height: 36px;
-            border-radius: 9999px;
-            border: 1px solid rgba(255,255,255,0.25);
-            background: rgba(255,255,255,0.08);
+
+        /* ============ Theme Toggle (Integrated into 3D Stage) ============ */
+        .stage-theme-pill {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            z-index: 20;
             display: inline-flex;
             align-items: center;
-            justify-content: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 9999px;
+            border: 1px solid rgba(34, 193, 214, 0.32);
+            background: rgba(5, 22, 31, 0.72);
+            color: #cffafe;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            backdrop-filter: blur(10px);
+            cursor: pointer;
             transition: all 0.2s ease;
         }
 
-        .theme-toggle svg {
+        .stage-theme-pill:hover {
+            border-color: #22c1d6;
+            transform: translateY(-1px);
+        }
+
+        .light-mode .stage-theme-pill {
+            background: rgba(255, 255, 255, 0.86);
+            border-color: rgba(8, 76, 87, 0.22);
+            color: #084c57;
+            box-shadow: 0 4px 14px rgba(8, 76, 87, 0.08);
+        }
+
+        .stage-theme-pill svg { width: 15px; height: 15px; }
+        .stage-theme-pill .sun,
+        .stage-theme-pill .label-light { display: none; }
+        .light-mode .stage-theme-pill .sun,
+        .light-mode .stage-theme-pill .label-light { display: inline; }
+        .light-mode .stage-theme-pill .moon,
+        .light-mode .stage-theme-pill .label-dark { display: none; }
+
+        /* ============ Interactive Workflow Rail ============ */
+        .workflow-step {
+            cursor: pointer;
+            text-align: left;
+            transition: border-color 0.25s ease, background-color 0.25s ease, transform 0.25s ease;
+        }
+
+        .workflow-step.is-active {
+            border-color: var(--eec-cyan);
+            background: var(--bg-card-hover);
+            box-shadow: 0 14px 34px rgba(0, 168, 198, 0.12);
+        }
+
+        .workflow-step .step-badge {
+            transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+        }
+
+        .workflow-step.is-active .step-badge {
+            background: #00a8c6;
+            color: #ffffff;
+            border-color: #22c1d6;
+        }
+
+        /* ============ EEC 3D Brand Stage (eec-3d-brand) ============ */
+        @keyframes eec-idle-orbit {
+            0%, 100% { transform: rotateY(-12deg) rotateX(8deg) translateY(0px); }
+            50% { transform: rotateY(10deg) rotateX(-6deg) translateY(-12px); }
+        }
+        @keyframes eec-shadow-breathe {
+            0%, 100% { transform: translateX(-50%) scaleX(1) scaleY(1); opacity: 0.34; }
+            50% { transform: translateX(-50%) scaleX(0.92) scaleY(0.9); opacity: 0.22; }
+        }
+        @keyframes eec-ring-spin {
+            0% { transform: translate(-50%, -50%) rotateX(74deg) rotateZ(0deg); }
+            100% { transform: translate(-50%, -50%) rotateX(74deg) rotateZ(360deg); }
+        }
+        @keyframes eec-ring-spin-reverse {
+            0% { transform: translate(-50%, -50%) rotateX(68deg) rotateY(-18deg) rotateZ(360deg); }
+            100% { transform: translate(-50%, -50%) rotateX(68deg) rotateY(-18deg) rotateZ(0deg); }
+        }
+        @keyframes eec-bar-pulse {
+            0%, 100% { transform: translateZ(0px); }
+            50% { transform: translateZ(14px); }
+        }
+        @keyframes eec-sheen {
+            0%, 15% { transform: translateX(-140%) skewX(-22deg); opacity: 0; }
+            35% { opacity: 0.55; }
+            55%, 100% { transform: translateX(240%) skewX(-22deg); opacity: 0; }
+        }
+
+        .eec-stage-frame {
+            position: relative;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            border-radius: 28px;
+            background: var(--stage-bg);
+            border: 1px solid var(--stage-border);
+            box-shadow: var(--stage-shadow);
+            perspective: 1200px;
+            min-height: clamp(320px, 50vh, 440px);
+            user-select: none;
+        }
+
+        @media (hover: hover) and (pointer: fine) {
+            .eec-stage-frame {
+                cursor: none;
+            }
+
+            .eec-stage-frame .stage-theme-pill {
+                cursor: pointer;
+            }
+        }
+
+        .eec-plane-cursor {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 28px;
+            height: 28px;
+            margin-left: -14px;
+            margin-top: -14px;
+            pointer-events: none;
+            z-index: 40;
+            color: #22c1d6;
+            filter: drop-shadow(0 4px 10px rgba(2, 12, 20, 0.5));
+            opacity: 0;
+            will-change: transform, opacity;
+            transition: opacity 0.14s ease;
+        }
+
+        .light-mode .eec-plane-cursor {
+            color: #084c57;
+            filter: drop-shadow(0 4px 8px rgba(8, 76, 87, 0.28));
+        }
+
+        .eec-plane-cursor svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+            transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .eec-3d-scene {
+            position: relative;
+            width: 540px;
+            max-width: 92%;
+            height: 300px;
+            transform-style: preserve-3d;
+            transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .eec-3d-idle {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            animation: eec-idle-orbit 7.5s ease-in-out infinite;
+        }
+
+        .eec-extrude-layer {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backface-visibility: visible;
+            pointer-events: none;
+        }
+
+        .eec-front-face {
+            transform: translateZ(18px);
+            filter: drop-shadow(0 12px 24px rgba(5, 45, 49, 0.22));
+            overflow: hidden;
+            border-radius: 16px;
+        }
+
+        .eec-bar-wave-1 { animation: eec-bar-pulse 4.2s ease-in-out 0.0s infinite; transform-style: preserve-3d; }
+        .eec-bar-wave-2 { animation: eec-bar-pulse 4.2s ease-in-out 0.35s infinite; transform-style: preserve-3d; }
+        .eec-bar-wave-3 { animation: eec-bar-pulse 4.2s ease-in-out 0.7s infinite; transform-style: preserve-3d; }
+        .eec-bar-wave-4 { animation: eec-bar-pulse 4.2s ease-in-out 1.05s infinite; transform-style: preserve-3d; }
+        .eec-bar-wave-5 { animation: eec-bar-pulse 4.2s ease-in-out 1.4s infinite; transform-style: preserve-3d; }
+        .eec-bar-wave-6 { animation: eec-bar-pulse 4.2s ease-in-out 1.75s infinite; transform-style: preserve-3d; }
+
+        .eec-orbit-ring-1 {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 760px;
+            height: 760px;
+            border-radius: 9999px;
+            border: 1.5px dashed rgba(34, 193, 214, 0.28);
+            transform-style: preserve-3d;
+            animation: eec-ring-spin 22s linear infinite;
+            pointer-events: none;
+        }
+
+        .eec-orbit-ring-2 {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 630px;
+            height: 630px;
+            border-radius: 9999px;
+            border: 1.5px solid rgba(40, 174, 184, 0.24);
+            transform-style: preserve-3d;
+            animation: eec-ring-spin-reverse 16s linear infinite;
+            pointer-events: none;
+        }
+
+        .eec-orbit-node {
+            position: absolute;
+            top: -5px;
+            left: 50%;
+            width: 10px;
+            height: 10px;
+            margin-left: -5px;
+            border-radius: 9999px;
+            background: #28aeb8;
+            box-shadow: 0 0 14px rgba(40, 174, 184, 0.85);
+        }
+
+        .eec-orbit-plane {
+            position: absolute;
+            top: 0;
+            left: 50%;
             width: 18px;
             height: 18px;
+            color: #22c1d6;
+            transform: translate(-50%, -50%) rotateX(-52deg);
+            filter: drop-shadow(0 0 8px rgba(34, 193, 214, 0.78));
+            opacity: 0.9;
         }
 
-        .theme-toggle .sun { display: none; }
-        .light-mode .theme-toggle .sun { display: block; }
-        .light-mode .theme-toggle .moon { display: none; }
-
-        .light-mode {
-            background: #f8fafc;
-            color: #0f172a;
+        .light-mode .eec-orbit-plane {
+            color: #088a9e;
+            filter: drop-shadow(0 0 6px rgba(8, 138, 158, 0.45));
         }
 
-        .light-mode .hero-bg {
-            background: linear-gradient(rgba(255,255,255,0.7), rgba(255,255,255,0.9)),
-                        url('{{ asset('images/landing-bg.jpg') }}');
-            background-size: cover;
-            background-position: center;
+        .eec-orbit-plane--reverse {
+            width: 15px;
+            height: 15px;
+            color: #0d97a1;
+            transform: translate(-50%, -50%) rotateX(-48deg) scaleX(-1);
+            filter: drop-shadow(0 0 6px rgba(13, 151, 161, 0.65));
         }
 
-        .light-mode .nav-blur {
-            background: rgba(255,255,255,0.75);
+        .light-mode .eec-orbit-plane--reverse {
+            color: #084c57;
+            filter: drop-shadow(0 0 5px rgba(8, 76, 87, 0.4));
         }
 
-        .light-mode .bg-black { background: #f8fafc !important; }
-        .light-mode .bg-zinc-900 { background: #e2e8f0 !important; }
-        .light-mode .bg-zinc-800 { background: #f1f5f9 !important; }
-        .light-mode .text-gray-400 { color: #475569 !important; }
-        .light-mode .text-gray-300 { color: #334155 !important; }
-        .light-mode .text-white { color: #0f172a !important; }
-        .light-mode .border { border-color: #94a3b8 !important; }
-        .light-mode .theme-toggle {
-            background: rgba(15,23,42,0.08);
-            border-color: rgba(15,23,42,0.2);
+        .eec-floor-shadow {
+            position: absolute;
+            left: 50%;
+            bottom: 13%;
+            width: 320px;
+            height: 40px;
+            border-radius: 9999px;
+            background: radial-gradient(ellipse at center, rgba(5, 45, 49, 0.42) 0%, rgba(8, 85, 92, 0.14) 55%, rgba(8, 85, 92, 0) 75%);
+            filter: blur(8px);
+            animation: eec-shadow-breathe 7.5s ease-in-out infinite;
+            pointer-events: none;
+        }
+
+        .eec-sheen-bar {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 38%;
+            height: 100%;
+            background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.45) 50%, rgba(255,255,255,0) 100%);
+            animation: eec-sheen 6.5s ease-in-out infinite;
+            pointer-events: none;
+        }
+
+        @media (max-width: 640px) {
+            .eec-stage-frame { min-height: 340px; }
+            .eec-3d-scene { height: 220px; }
+            .eec-orbit-ring-1 { width: 460px; height: 460px; }
+            .eec-orbit-ring-2 { width: 390px; height: 390px; }
+            .eec-floor-shadow { width: 220px; }
         }
 
         /* ============ New visitor guide (spotlight on Register) ============ */
@@ -111,7 +448,6 @@
             transition: opacity .2s ease;
         }
 
-        /* Dims the whole page but leaves a hole over the target button */
         .nv-spotlight {
             position: fixed;
             border-radius: 14px;
@@ -269,7 +605,6 @@
 
         .nv-close:hover { background: rgba(148, 163, 184, .15); color: #e2e8f0; }
 
-        /* Gentle shimmer left on the button after the guide is dismissed */
         .nv-shimmer::after {
             content: '';
             position: absolute;
@@ -289,172 +624,241 @@
             .nv-ring.nv-pulse,
             .nv-eyebrow .nv-dot,
             .nv-shimmer::after,
-            .nv-bubble { animation: none !important; }
+            .nv-bubble,
+            .eec-3d-idle,
+            .eec-orbit-ring-1,
+            .eec-orbit-ring-2,
+            .eec-floor-shadow,
+            .eec-sheen-bar,
+            .eec-bar-wave-1,
+            .eec-bar-wave-2,
+            .eec-bar-wave-3,
+            .eec-bar-wave-4,
+            .eec-bar-wave-5,
+            .eec-bar-wave-6 { animation: none !important; }
+            .fade-in { opacity: 1; transform: none; transition: none; }
         }
     </style>
 </head>
 
-<body class="bg-black text-white">
+<body>
 
 <!-- NAVBAR -->
-<nav id="navbar" class="fixed w-full z-50 transition-all">
-    <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
-        
-        <div class="flex items-center gap-2">
-            <img src="{{ asset('images/eec-logo.png') }}" class="h-8">
-            <span class="font-bold text-xl">EEC Travel</span>
-        </div>
+<nav id="navbar" class="fixed w-full z-50 nav-blur transition-all shadow-lg shadow-black/20">
+    <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center gap-4">
+        <a href="/" class="flex items-center gap-3 min-w-0">
+            <img src="{{ asset('images/eec-logo.png') }}" alt="EEC Logo" class="h-9 flex-shrink-0">
+            <span class="font-extrabold text-base sm:text-xl tracking-tight truncate">Ethiopian Engineering Corporation</span>
+        </a>
 
-        <!-- Desktop -->
-        <div class="hidden md:flex gap-8 items-center">
-            <a href="#features">Features</a>
-            <a href="#how">How it works</a>
-
+        <!-- Desktop Auth Actions (Bold & Focused) -->
+        <div class="hidden md:flex gap-3 items-center text-sm font-bold tracking-wide flex-shrink-0">
             @auth
-                <a href="/dashboard" class="bg-white text-black px-6 py-2 rounded-xl">Dashboard</a>
+                <a href="/dashboard"
+                   class="inline-flex items-center justify-center text-white rounded-xl font-bold shadow-lg shadow-cyan-500/20 transition-all hover:opacity-95"
+                   style="padding: 0.65rem 1.5rem; background: linear-gradient(135deg, #084c57 0%, #00a8c6 100%);">
+                    Dashboard
+                </a>
             @else
-                <a href="/login">Login</a>
-                <a href="/register" id="navRegister" class="relative overflow-hidden bg-sky-500 px-6 py-2 rounded-xl">Register</a>
+                <a href="/login"
+                   class="inline-flex items-center justify-center rounded-xl border-2 font-bold transition-all hover:border-cyan-400 hover:text-cyan-400"
+                   style="padding: 0.55rem 1.35rem; border-color: var(--border-strong);">
+                    Login
+                </a>
+                <a href="/register" id="navRegister"
+                   class="relative overflow-hidden inline-flex items-center justify-center text-white rounded-xl font-bold shadow-lg shadow-cyan-500/25 transition-all hover:-translate-y-0.5"
+                   style="padding: 0.65rem 1.5rem; background: linear-gradient(135deg, #084c57 0%, #00a8c6 100%);">
+                    Register
+                </a>
             @endauth
         </div>
-        <!-- Theme Toggle -->
-        <button id="themeToggle" class="theme-toggle" aria-label="Toggle theme">
-            <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path>
-            </svg>
-            <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="4"></circle>
-                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
-            </svg>
-        </button>
-        <!-- Mobile -->
-        <button id="navMenuToggle" type="button" onclick="toggleMenu()" class="md:hidden text-2xl"
+
+        <!-- Mobile Menu Toggle -->
+        <button id="navMenuToggle" type="button" onclick="toggleMenu()" class="md:hidden text-2xl font-bold leading-none px-2 py-1 rounded-lg border flex-shrink-0" style="border-color: var(--border-subtle);"
             aria-label="Open navigation menu" aria-controls="mobileMenu" aria-expanded="false">☰</button>
     </div>
 
     <!-- Mobile menu -->
-    <div id="mobileMenu" class="hidden flex-col bg-black px-6 pb-4 md:hidden">
-        <a href="#features" class="py-2">Features</a>
-        <a href="#how" class="py-2">How it works</a>
-
+    <div id="mobileMenu" class="hidden flex-col gap-2.5 px-6 pb-5 pt-3 md:hidden nav-blur border-t font-bold" style="border-color: var(--border-subtle);">
         @auth
-            <a href="/dashboard" class="py-2">Dashboard</a>
+            <a href="/dashboard" class="w-full text-center py-2.5 rounded-xl text-white" style="background: linear-gradient(135deg, #084c57 0%, #00a8c6 100%);">Dashboard</a>
         @else
-            <a href="/login" class="py-2">Login</a>
-            <a href="/register" class="py-2">Register</a>
+            <a href="/login" class="w-full text-center py-2.5 rounded-xl border-2" style="border-color: var(--border-strong);">Login</a>
+            <a href="/register" class="w-full text-center py-2.5 rounded-xl text-white" style="background: linear-gradient(135deg, #084c57 0%, #00a8c6 100%);">Register</a>
         @endauth
     </div>
 </nav>
 
-<!-- HERO -->
-<section class="hero-bg min-h-screen flex items-center text-center px-6">
-    <div class="max-w-4xl mx-auto">
-        
-        <h1 class="text-4xl md:text-6xl font-bold leading-tight">
-            Travel Requests <br>
-            <span class="text-sky-400">Made Simple</span>
-        </h1>
+<!-- HERO: Full-Width Floating 3D EEC Logo -> Actions -->
+<section class="hero-bg min-h-screen flex items-center" style="padding: 6.5rem 1.5rem 3.5rem;">
+    <div class="max-w-7xl mx-auto w-full text-center">
 
-        <p class="mt-6 text-lg text-gray-300">
-            Submit, track, and approve travel requests seamlessly across EEC.
-        </p>
+        <!-- Full-Width Floating 3D EEC Logo Stage -->
+        <div id="eec-hero-stage" class="eec-stage-frame w-full">
+            <!-- Integrated Theme Toggle Pill -->
+            <button id="themeToggle" type="button" class="stage-theme-pill" aria-label="Toggle color theme">
+                <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path>
+                </svg>
+                <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="4"></circle>
+                    <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+                </svg>
+                <span class="label-dark">Dark</span>
+                <span class="label-light">Light</span>
+            </button>
+            <!-- Blueprint Grid & Radial Aura -->
+            <div style="position:absolute; inset:0; pointer-events:none; background: radial-gradient(circle at 50% 48%, rgba(40, 174, 184, 0.16) 0%, rgba(237, 248, 249, 0) 64%);"></div>
+            <svg style="position:absolute; inset:0; width:100%; height:100%; opacity:var(--stage-grid-opacity); pointer-events:none;" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <defs>
+                    <pattern id="eec-blueprint-grid" width="44" height="44" patternUnits="userSpaceOnUse">
+                        <path d="M 44 0 L 0 0 0 44" fill="none" stroke="#0d97a1" stroke-width="0.75"/>
+                    </pattern>
+                </defs>
+                <rect width="100%" height="100%" fill="url(#eec-blueprint-grid)"/>
+            </svg>
 
-        <div class="mt-8 flex flex-col md:flex-row gap-4 justify-center">
-            <a href="/login" class="bg-white text-black px-8 py-4 rounded-xl font-semibold">
+            <!-- 3D Orbital Rings & Floor Shadow -->
+            <div class="eec-orbit-ring-1">
+                <span class="eec-orbit-plane" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="currentColor" class="w-full h-full">
+                        <path d="M21.5 12c0-.9-.95-1.55-2.15-1.55h-4.7l-4.2-6.85a.85.85 0 0 0-.72-.4H8.15a.55.55 0 0 0-.52.73l2.15 6.52H5.6L3.95 8.2a.65.65 0 0 0-.52-.25H2.4a.45.45 0 0 0-.43.58L3.1 12l-1.13 3.47a.45.45 0 0 0 .43.58h1.03a.65.65 0 0 0 .52-.25L5.6 13.55h4.18l-2.15 6.52a.55.55 0 0 0 .52.73h1.58a.85.85 0 0 0 .72-.4l4.2-6.85h4.7c1.2 0 2.15-.65 2.15-1.55z"/>
+                    </svg>
+                </span>
+            </div>
+            <div class="eec-orbit-ring-2">
+                <span class="eec-orbit-plane eec-orbit-plane--reverse" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="currentColor" class="w-full h-full">
+                        <path d="M21.5 12c0-.9-.95-1.55-2.15-1.55h-4.7l-4.2-6.85a.85.85 0 0 0-.72-.4H8.15a.55.55 0 0 0-.52.73l2.15 6.52H5.6L3.95 8.2a.65.65 0 0 0-.52-.25H2.4a.45.45 0 0 0-.43.58L3.1 12l-1.13 3.47a.45.45 0 0 0 .43.58h1.03a.65.65 0 0 0 .52-.25L5.6 13.55h4.18l-2.15 6.52a.55.55 0 0 0 .52.73h1.58a.85.85 0 0 0 .72-.4l4.2-6.85h4.7c1.2 0 2.15-.65 2.15-1.55z"/>
+                    </svg>
+                </span>
+            </div>
+            <div class="eec-floor-shadow"></div>
+
+            <!-- Extruded 3D Logo Rig -->
+            <div id="eec-3d-rig" class="eec-3d-scene">
+                <div class="eec-3d-idle" id="eec-3d-idle-stack"></div>
+            </div>
+
+            <!-- Custom Airplane Cursor (follows mouse 1:1 inside stage) -->
+            <div id="eecPlaneCursor" class="eec-plane-cursor" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M21.5 12c0-.9-.95-1.55-2.15-1.55h-4.7l-4.2-6.85a.85.85 0 0 0-.72-.4H8.15a.55.55 0 0 0-.52.73l2.15 6.52H5.6L3.95 8.2a.65.65 0 0 0-.52-.25H2.4a.45.45 0 0 0-.43.58L3.1 12l-1.13 3.47a.45.45 0 0 0 .43.58h1.03a.65.65 0 0 0 .52-.25L5.6 13.55h4.18l-2.15 6.52a.55.55 0 0 0 .52.73h1.58a.85.85 0 0 0 .72-.4l4.2-6.85h4.7c1.2 0 2.15-.65 2.15-1.55z"/>
+                </svg>
+            </div>
+        </div>
+
+        <!-- Primary Actions directly below the 3D Logo -->
+        <div class="mt-8 flex flex-col sm:flex-row gap-4 justify-center items-center">
+            <a href="/login"
+               class="inline-flex items-center justify-center bg-sky-500 hover:bg-sky-400 text-white rounded-xl font-bold transition-all hover:-translate-y-0.5 shadow-lg shadow-sky-500/25"
+               style="padding: 1rem 2.25rem;">
                 Get Started
             </a>
-            <a href="#features" class="border px-8 py-4 rounded-xl">
+            <a href="#how"
+               class="inline-flex items-center justify-center btn-secondary rounded-xl font-bold"
+               style="padding: 1rem 2.25rem;">
                 Learn More
             </a>
         </div>
+
     </div>
 </section>
 
 <!-- STATS -->
-<section class="py-16 bg-zinc-900 text-center">
-    <div class="max-w-6xl mx-auto grid md:grid-cols-3 gap-8">
-        <div>
-            <h2 class="text-4xl font-bold text-sky-400"> <span class="stat-count" data-target="{{ $employeeCount }}" data-suffix="+">0</span> 
-        </h2>
-            <p class="text-gray-400">Employees</p>
+<section class="surface-band py-16 px-6">
+    <div class="max-w-6xl mx-auto grid md:grid-cols-3 gap-6 text-center">
+        <div class="surface-card rounded-2xl p-8 fade-in">
+            <h2 class="text-4xl font-extrabold text-sky-400 tabular-nums">
+                <span class="stat-count" data-target="{{ $employeeCount }}" data-suffix="+">0</span>
+            </h2>
+            <p class="text-muted-theme mt-2 font-medium">Employees</p>
         </div>
-        <div>
-            <h2 class="text-4xl font-bold text-amber-400">  <span class="stat-count" data-target="{{ $requestCount }}" data-suffix="+">0</span>        
-        </h2>
-            <p class="text-gray-400">Requests Processed</p>
+        <div class="surface-card rounded-2xl p-8 fade-in" style="transition-delay: 80ms;">
+            <h2 class="text-4xl font-extrabold text-amber-400 tabular-nums">
+                <span class="stat-count" data-target="{{ $requestCount }}" data-suffix="+">0</span>
+            </h2>
+            <p class="text-muted-theme mt-2 font-medium">Requests Processed</p>
         </div>
-        <div>
-            <h2 class="text-4xl font-bold text-green-400"> <span class="stat-count" data-target="99" data-suffix="%">0</span> 
-        </h2>
-            <p class="text-gray-400">Approval Accuracy</p>
-        </div>
-    </div>
-</section>
-
-<!-- FEATURES -->
-<section id="features" class="py-20 px-6">
-    <div class="max-w-7xl mx-auto text-center">
-        <h2 class="text-4xl font-bold mb-12">Features</h2>
-
-        <div class="grid md:grid-cols-3 gap-8">
-            <div class="bg-zinc-800 p-8 rounded-2xl card-hover">
-                ✈️
-                <h3 class="text-xl font-semibold mt-4">Fast Requests</h3>
-                <p class="text-gray-400 mt-2">Submit requests in seconds</p>
-            </div>
-
-            <div class="bg-zinc-800 p-8 rounded-2xl card-hover">
-                ✅
-                <h3 class="text-xl font-semibold mt-4">Approvals</h3>
-                <p class="text-gray-400 mt-2">Smart approval workflows</p>
-            </div>
-
-            <div class="bg-zinc-800 p-8 rounded-2xl card-hover">
-                📊
-                <h3 class="text-xl font-semibold mt-4">Reports</h3>
-                <p class="text-gray-400 mt-2">Real-time analytics</p>
-            </div>
+        <div class="surface-card rounded-2xl p-8 fade-in" style="transition-delay: 160ms;">
+            <h2 class="text-4xl font-extrabold text-emerald-400 tabular-nums">
+                <span class="stat-count" data-target="99" data-suffix="%">0</span>
+            </h2>
+            <p class="text-muted-theme mt-2 font-medium">Approval Accuracy</p>
         </div>
     </div>
 </section>
 
-<!-- HOW IT WORKS -->
-<section id="how" class="py-20 bg-zinc-900 px-6">
-    <div class="max-w-6xl mx-auto text-center">
-        <h2 class="text-4xl font-bold mb-12">How It Works</h2>
+<!-- HOW IT WORKS (Interactive 3-Stage Workflow Rail) -->
+<section id="how" class="surface-band py-24 px-6">
+    <div class="max-w-6xl mx-auto">
+        <div class="text-center max-w-2xl mx-auto mb-14 fade-in">
+            <span class="text-xs font-bold uppercase tracking-[0.18em] text-cyan-400">Workflow</span>
+            <h2 class="text-3xl sm:text-4xl font-bold mt-2">How It Works</h2>
+        </div>
 
-        <div class="grid md:grid-cols-3 gap-10">
-            <div>
+        <div class="grid md:grid-cols-3 gap-6 relative">
+            <button type="button" class="workflow-step surface-card rounded-2xl p-7 is-active fade-in" data-step="0">
+                <div class="flex items-center justify-between mb-5">
+                    <span class="step-badge inline-flex items-center justify-center w-9 h-9 rounded-full text-sm font-bold border" style="border-color: var(--border-subtle);">01</span>
+                    <span class="text-xs font-semibold uppercase tracking-wider text-cyan-400">Stage 1</span>
+                </div>
                 <h3 class="text-xl font-semibold">1. Submit</h3>
-                <p class="text-gray-400 mt-2">Create travel request</p>
-            </div>
+                <p class="text-muted-theme mt-2">Create travel request</p>
+            </button>
 
-            <div>
+            <button type="button" class="workflow-step surface-card rounded-2xl p-7 fade-in" data-step="1" style="transition-delay: 90ms;">
+                <div class="flex items-center justify-between mb-5">
+                    <span class="step-badge inline-flex items-center justify-center w-9 h-9 rounded-full text-sm font-bold border" style="border-color: var(--border-subtle);">02</span>
+                    <span class="text-xs font-semibold uppercase tracking-wider text-cyan-400">Stage 2</span>
+                </div>
                 <h3 class="text-xl font-semibold">2. Approve</h3>
-                <p class="text-gray-400 mt-2">Managers review instantly</p>
-            </div>
+                <p class="text-muted-theme mt-2">Managers review instantly</p>
+            </button>
 
-            <div>
+            <button type="button" class="workflow-step surface-card rounded-2xl p-7 fade-in" data-step="2" style="transition-delay: 180ms;">
+                <div class="flex items-center justify-between mb-5">
+                    <span class="step-badge inline-flex items-center justify-center w-9 h-9 rounded-full text-sm font-bold border" style="border-color: var(--border-subtle);">03</span>
+                    <span class="text-xs font-semibold uppercase tracking-wider text-cyan-400">Stage 3</span>
+                </div>
                 <h3 class="text-xl font-semibold">3. Travel</h3>
-                <p class="text-gray-400 mt-2">Get tickets & go</p>
+                <p class="text-muted-theme mt-2">Get tickets &amp; go</p>
+            </button>
+        </div>
+
+        <!-- Live Stage Status Bar -->
+        <div class="mt-6 surface-card rounded-xl px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-4 fade-in">
+            <div class="flex items-center gap-3 text-sm">
+                <span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span>
+                <span id="workflowStatusText" class="font-medium text-soft-theme">
+                    Step 01 — Enter destination, travel dates, and project details in one clean form.
+                </span>
+            </div>
+            <div class="w-full sm:w-44 h-1.5 rounded-full overflow-hidden" style="background: var(--border-subtle);">
+                <div id="workflowProgressBar" class="h-full bg-cyan-400 rounded-full transition-all duration-300" style="width: 33.33%;"></div>
             </div>
         </div>
     </div>
 </section>
 
 <!-- CTA -->
-<section class="py-20 text-center">
-    <h2 class="text-3xl font-bold">Start your journey today</h2>
+<section class="text-center" style="padding: 5.5rem 1.5rem;">
+    <div class="max-w-3xl mx-auto surface-card fade-in" style="padding: 3.5rem 2rem; border-radius: 1.5rem;">
+        <h2 class="text-3xl sm:text-4xl font-bold">Start your journey today</h2>
+        <p class="text-muted-theme mt-3">Submit, track, and approve travel requests seamlessly across EEC.</p>
 
-    <div class="mt-6">
-        <a href="/register" class="bg-sky-500 px-10 py-4 rounded-xl text-lg">
-            Create Account
-        </a>
+        <div class="mt-8">
+            <a href="/register"
+               class="inline-flex items-center justify-center text-white rounded-xl text-lg font-bold transition-all hover:-translate-y-0.5 shadow-lg shadow-cyan-500/25"
+               style="padding: 1rem 2.5rem; background: linear-gradient(135deg, #084c57 0%, #00a8c6 100%);">
+                Create Account
+            </a>
+        </div>
     </div>
 </section>
 
 <!-- FOOTER -->
-<footer class="py-10 text-center text-gray-500 text-sm">
+<footer class="py-10 text-center text-muted-theme text-sm border-t" style="border-color: var(--border-subtle);">
     © {{ date('Y') }} EEC Travel System
 </footer>
 
@@ -515,28 +919,32 @@
             setTheme(!isLight);
         });
     });
-    // navbar blur on scroll
+
+    // Enhance navbar shadow on scroll while keeping it bold & visible
     window.addEventListener('scroll', function () {
-        let nav = document.getElementById('navbar');
+        const nav = document.getElementById('navbar');
         if (window.scrollY > 50) {
-            nav.classList.add('nav-blur');
+            nav.classList.add('shadow-xl');
         } else {
-            nav.classList.remove('nav-blur');
+            nav.classList.remove('shadow-xl');
         }
     });
 
-    // scroll animation
-    const elements = document.querySelectorAll('.fade-in');
-    window.addEventListener('scroll', () => {
-        elements.forEach(el => {
-            if (el.getBoundingClientRect().top < window.innerHeight - 50) {
-                el.classList.add('show');
+    // Scroll reveal with IntersectionObserver (triggers immediately for visible elements too)
+    const fadeElements = document.querySelectorAll('.fade-in');
+    const fadeObserver = new IntersectionObserver((entries, observer) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('show');
+                observer.unobserve(entry.target);
             }
         });
-    });
+    }, { threshold: 0.15 });
+    fadeElements.forEach(el => fadeObserver.observe(el));
 
+    // Animated stat counters
     function animateCount(el) {
-        const target = parseInt(el.dataset.target, 10);
+        const target = parseInt(el.dataset.target, 10) || 0;
         const suffix = el.dataset.suffix || '';
         const duration = 1600;
         const startTime = performance.now();
@@ -559,9 +967,112 @@
                 observer.unobserve(entry.target);
             }
         });
-    }, { threshold: 0.6 });
-
+    }, { threshold: 0.5 });
     statCounters.forEach(counter => statObserver.observe(counter));
+
+    // Floating 3D EEC Logo (eec-3d-brand)
+    (() => {
+        const stack = document.getElementById('eec-3d-idle-stack');
+        const stage = document.getElementById('eec-hero-stage');
+        const rig = document.getElementById('eec-3d-rig');
+        if (!stack || !stage || !rig) return;
+
+        const layers = [
+            { z: -14, emblem: '#04353d', text: '#032329' },
+            { z: -10, emblem: '#054852', text: '#042c33' },
+            { z: -6,  emblem: '#065c68', text: '#05343c' },
+            { z: -2,  emblem: '#07707e', text: '#063d46' },
+            { z: 2,   emblem: '#098494', text: '#07434d' },
+            { z: 6,   emblem: '#0a94a6', text: '#074752' },
+            { z: 10,  emblem: '#0ba0b5', text: '#084b56' },
+            { z: 14,  emblem: '#12acc2', text: '#084c57' },
+        ];
+
+        layers.forEach(l => {
+            const div = document.createElement('div');
+            div.className = 'eec-extrude-layer';
+            div.style.transform = `translateZ(${l.z}px)`;
+            div.innerHTML = `<svg style="width:100%;height:auto;" viewBox="0 0 460 200" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><g fill="${l.emblem}"><rect x="64" y="24" width="66" height="20" rx="4.5"/><rect x="20" y="46" width="66" height="20" rx="4.5"/><rect x="64" y="68" width="66" height="20" rx="4.5"/><rect x="20" y="90" width="66" height="20" rx="4.5"/><rect x="64" y="112" width="66" height="20" rx="4.5"/><rect x="20" y="134" width="66" height="20" rx="4.5"/><rect x="64" y="24" width="22" height="130" rx="4"/></g><text x="158" y="136" fill="${l.text}" font-family="'Instrument Sans', system-ui, sans-serif" font-weight="800" font-size="132" letter-spacing="-4">EEC</text><text x="164" y="176" fill="${l.emblem}" font-family="'Instrument Sans', system-ui, sans-serif" font-weight="700" font-size="34" letter-spacing="6">Travel</text></svg>`;
+            stack.appendChild(div);
+        });
+
+        const front = document.createElement('div');
+        front.className = 'eec-extrude-layer eec-front-face';
+        front.innerHTML = `<svg style="width:100%;height:auto;" viewBox="0 0 460 200" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="EEC Travel — Ethiopian Engineering Corporation 3D Logo"><defs><linearGradient id="eec-cyan-front" x1="20" y1="24" x2="130" y2="154" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#22c1d6"/><stop offset="55%" stop-color="#00a8c6"/><stop offset="100%" stop-color="#088a9e"/></linearGradient><linearGradient id="eec-word-front" x1="160" y1="30" x2="430" y2="145" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="var(--eec-word-stop-1)"/><stop offset="55%" stop-color="var(--eec-word-stop-2)"/><stop offset="100%" stop-color="var(--eec-word-stop-3)"/></linearGradient></defs><rect x="64" y="24" width="22" height="130" rx="4" fill="url(#eec-cyan-front)"/><g class="eec-bar-wave-1"><rect x="64" y="24" width="66" height="20" rx="4.5" fill="url(#eec-cyan-front)" stroke="#6fe3f2" stroke-width="0.75" stroke-opacity="0.7"/></g><g class="eec-bar-wave-2"><rect x="20" y="46" width="66" height="20" rx="4.5" fill="url(#eec-cyan-front)" stroke="#6fe3f2" stroke-width="0.75" stroke-opacity="0.7"/></g><g class="eec-bar-wave-3"><rect x="64" y="68" width="66" height="20" rx="4.5" fill="url(#eec-cyan-front)" stroke="#6fe3f2" stroke-width="0.75" stroke-opacity="0.7"/></g><g class="eec-bar-wave-4"><rect x="20" y="90" width="66" height="20" rx="4.5" fill="url(#eec-cyan-front)" stroke="#6fe3f2" stroke-width="0.75" stroke-opacity="0.7"/></g><g class="eec-bar-wave-5"><rect x="64" y="112" width="66" height="20" rx="4.5" fill="url(#eec-cyan-front)" stroke="#6fe3f2" stroke-width="0.75" stroke-opacity="0.7"/></g><g class="eec-bar-wave-6"><rect x="20" y="134" width="66" height="20" rx="4.5" fill="url(#eec-cyan-front)" stroke="#6fe3f2" stroke-width="0.75" stroke-opacity="0.7"/></g><text x="158" y="136" fill="url(#eec-word-front)" font-family="'Instrument Sans', system-ui, sans-serif" font-weight="800" font-size="132" letter-spacing="-4">EEC</text><text x="164" y="176" fill="url(#eec-cyan-front)" font-family="'Instrument Sans', system-ui, sans-serif" font-weight="700" font-size="34" letter-spacing="6">Travel</text></svg><div class="eec-sheen-bar"></div>`;
+        stack.appendChild(front);
+
+        const planeCursor = document.getElementById('eecPlaneCursor');
+        const planeCursorSvg = planeCursor ? planeCursor.querySelector('svg') : null;
+        let lastX = null;
+        let lastY = null;
+        let planeAngle = -35;
+
+        stage.addEventListener('mousemove', (e) => {
+            const rect = stage.getBoundingClientRect();
+            const px = e.clientX - rect.left;
+            const py = e.clientY - rect.top;
+            const x = px / rect.width - 0.5;
+            const y = py / rect.height - 0.5;
+            rig.style.transform = `rotateY(${(x * 26).toFixed(2)}deg) rotateX(${(-y * 20).toFixed(2)}deg) scale(1.03)`;
+
+            if (!planeCursor || !planeCursorSvg) return;
+            if (e.target.closest('#themeToggle')) {
+                planeCursor.style.opacity = '0';
+                return;
+            }
+
+            if (lastX !== null && lastY !== null) {
+                const dx = px - lastX;
+                const dy = py - lastY;
+                if (Math.hypot(dx, dy) > 2) {
+                    const target = Math.atan2(dy, dx) * (180 / Math.PI);
+                    const delta = ((target - planeAngle + 540) % 360) - 180;
+                    planeAngle += delta;
+                }
+            }
+            lastX = px;
+            lastY = py;
+
+            const flipY = Math.cos((planeAngle * Math.PI) / 180) < 0 ? -1 : 1;
+            planeCursor.style.opacity = '1';
+            planeCursor.style.transform = `translate3d(${px}px, ${py}px, 0)`;
+            planeCursorSvg.style.transform = `rotate(${planeAngle.toFixed(1)}deg) scaleY(${flipY})`;
+        });
+
+        stage.addEventListener('mouseleave', () => {
+            rig.style.transform = 'rotateY(0deg) rotateX(0deg) scale(1)';
+            lastX = null;
+            lastY = null;
+            if (planeCursor) planeCursor.style.opacity = '0';
+        });
+    })();
+
+    // Interactive How It Works rail
+    (() => {
+        const steps = document.querySelectorAll('.workflow-step');
+        const statusText = document.getElementById('workflowStatusText');
+        const progressBar = document.getElementById('workflowProgressBar');
+        if (!steps.length || !statusText || !progressBar) return;
+
+        const details = [
+            'Step 01 — Create your travel request with destination, dates, and project details in seconds.',
+            'Step 02 — Managers receive instant visibility and approve or return requests in one click.',
+            'Step 03 — Reception issues tickets and confirms your itinerary so you are ready to travel.'
+        ];
+
+        function activateStep(index) {
+            steps.forEach((btn, idx) => {
+                btn.classList.toggle('is-active', idx === index);
+            });
+            statusText.textContent = details[index];
+            progressBar.style.width = ((index + 1) * 33.333).toFixed(2) + '%';
+        }
+
+        steps.forEach((btn, idx) => {
+            btn.addEventListener('click', () => activateStep(idx));
+            btn.addEventListener('mouseenter', () => activateStep(idx));
+        });
+    })();
 
     /* ------------------------------------------------------------------
        New visitor guide
@@ -609,8 +1120,6 @@
             }
         }
 
-        // Desktop points at the Register link; mobile points at the menu toggle
-        // because that is where Register lives on small screens.
         function target() {
             const register = document.getElementById('navRegister');
             const toggle = document.getElementById('navMenuToggle');
@@ -649,8 +1158,6 @@
             path.setAttribute('rx', boxWidth / 2 - 2);
             path.setAttribute('ry', boxHeight / 2 - 2);
 
-            // Bubble drops below the button, right aligned but never off-screen.
-            // It also has to clear the fixed navbar so the two do not visually merge.
             const navbar = document.getElementById('navbar');
             const navBottom = navbar ? navbar.getBoundingClientRect().bottom : rect.bottom;
             const bubbleWidth = Math.min(292, window.innerWidth - 24);
@@ -661,7 +1168,6 @@
             bubble.style.left = left + 'px';
             bubble.style.top = top + 'px';
 
-            // Keep the little arrow pointing at the button's centre.
             const arrowX = Math.max(18, Math.min(rect.left + rect.width / 2 - left, bubbleWidth - 18));
             arrow.style.left = arrowX + 'px';
 
@@ -715,7 +1221,6 @@
                 guide.setAttribute('aria-hidden', 'true');
             }, 220);
 
-            // Leave a single, quiet shimmer sweep on the button instead of a nag.
             const el = target();
             if (!reduceMotion && el) {
                 el.classList.add('nv-shimmer');
@@ -731,7 +1236,6 @@
             if (event.key === 'Escape') dismiss(true);
         });
 
-        // Any click outside the bubble means they are exploring on their own.
         document.addEventListener('click', (event) => {
             if (!open) return;
             if (bubble.contains(event.target)) return;
@@ -740,7 +1244,6 @@
             dismiss(true);
         });
 
-        // Scrolling is a sign they are reading, not hesitating.
         window.addEventListener('scroll', () => {
             if (open && window.scrollY > 60) dismiss(true);
         }, { passive: true });
@@ -755,8 +1258,3 @@
 
 </body>
 </html>
-
-
-
-
-

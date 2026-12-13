@@ -5,40 +5,45 @@
 
         @include('reports._nav')
 
-        <div class="flex justify-end">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+                <h2 class="text-xl font-bold text-gray-900 dark:text-slate-100">Most Requested Cities</h2>
+                <p class="text-xs text-gray-500 dark:text-slate-400 mt-0.5">Top destinations and origins ranked by ticket volume.</p>
+            </div>
             @include('reports._export', ['route' => 'reports.export.most-traveled-cities', 'filters' => $filters])
         </div>
 
         {{-- Summary --}}
         <div class="grid gap-4 sm:grid-cols-3">
-            <div class="rounded-2xl border border-gray-100 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 shadow-sm">
-                <p class="text-xs font-semibold uppercase tracking-wider text-gray-400">Requests in scope</p>
-                <p class="mt-2 text-3xl font-bold text-gray-800 dark:text-slate-100">{{ $totalRequests }}</p>
+            <div class="rounded-2xl border border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-gray-400">Requests in scope</p>
+                <p class="mt-2 text-3xl font-extrabold text-gray-800 dark:text-slate-100 tabular-nums">{{ $totalRequests }}</p>
             </div>
-            <div class="rounded-2xl border border-indigo-200 bg-indigo-50 dark:bg-indigo-950/30 dark:border-indigo-900 p-5">
-                <p class="text-xs font-semibold uppercase tracking-wider text-indigo-700 dark:text-indigo-400">Cities ranked</p>
-                <p class="mt-2 text-3xl font-bold text-indigo-800 dark:text-indigo-300">{{ $cityStats->count() }}</p>
+            <div class="rounded-2xl border border-cyan-200/70 bg-cyan-50/70 dark:bg-cyan-950/30 dark:border-cyan-900/60 p-5">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-[#084c57] dark:text-cyan-400">Cities ranked</p>
+                <p class="mt-2 text-3xl font-extrabold text-[#053841] dark:text-cyan-300 tabular-nums">{{ $cityStats->count() }}</p>
             </div>
-            <div class="rounded-2xl border border-purple-200 bg-purple-50 dark:bg-purple-950/30 dark:border-purple-900 p-5">
-                <p class="text-xs font-semibold uppercase tracking-wider text-purple-700 dark:text-purple-400">Top city</p>
+            <div class="rounded-2xl border border-emerald-200/70 bg-emerald-50/70 dark:bg-emerald-950/30 dark:border-emerald-900/60 p-5">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">Top city</p>
                 @if($topCity)
-                    <p class="mt-2 text-xl font-bold text-purple-800 dark:text-purple-300">{{ $topCity->city }}</p>
-                    <p class="text-sm text-purple-600 dark:text-purple-400">{{ $topCity->request_count }} request{{ $topCity->request_count === 1 ? '' : 's' }}</p>
+                    <p class="mt-2 text-xl font-extrabold text-emerald-800 dark:text-emerald-300">{{ $topCity->city }}</p>
+                    <p class="text-xs text-emerald-600 dark:text-emerald-400 mt-0.5">{{ $topCity->request_count }} request{{ $topCity->request_count === 1 ? '' : 's' }}</p>
                 @else
-                    <p class="mt-2 text-xl font-bold text-purple-800 dark:text-purple-300">—</p>
+                    <p class="mt-2 text-xl font-extrabold text-emerald-800 dark:text-emerald-300">—</p>
                 @endif
             </div>
         </div>
 
         {{-- City field tabs --}}
-        <div class="flex flex-wrap gap-2">
+        <div class="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700">
             @foreach([
                 'destination' => 'Destinations',
                 'origin' => 'Origins',
                 'all' => 'All Cities',
             ] as $value => $label)
                 <a href="{{ route('reports.most-traveled-cities', array_merge($filters, ['city_field' => $value])) }}"
-                    class="px-4 py-2 rounded-xl text-sm font-semibold transition {{ $cityField === $value ? 'bg-purple-600 text-white' : 'bg-purple-100 dark:bg-purple-950 text-purple-700 dark:text-purple-300 hover:bg-purple-200 dark:hover:bg-purple-900' }}">
+                    class="px-4 py-1.5 rounded-lg text-xs font-semibold transition {{ $cityField === $value ? 'text-white shadow-sm' : 'text-gray-600 dark:text-slate-300 hover:text-gray-900 dark:hover:text-white' }}"
+                    @if($cityField === $value) style="background-color:#084c57;" @endif>
                     {{ $label }}
                 </a>
             @endforeach
@@ -108,18 +113,74 @@
                         class="px-5 py-2.5 rounded-xl border border-gray-200 dark:border-slate-700 text-sm font-medium text-gray-600 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800 transition">
                         Clear
                     </a>
-                    <button type="submit" class="px-5 py-2.5 rounded-xl text-white text-sm font-semibold transition"
-                        style="background:linear-gradient(135deg,#4f46e5,#6366f1);">
+                    <button type="submit" class="px-5 py-2.5 rounded-xl text-white text-sm font-semibold transition hover:opacity-95"
+                        style="background: linear-gradient(135deg,#053841,#00a8c6);">
                         Apply Filters
                     </button>
                 </div>
             </form>
         </div>
 
+        {{-- #1 City Spotlight & Why It's Requested --}}
+        @if($topCity && !empty($topCityInsights))
+            <div class="rounded-2xl border border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+                <div class="px-6 py-4 text-white flex flex-wrap items-center justify-between gap-3"
+                    style="background: linear-gradient(135deg, #053841 0%, #084c57 58%, #00a8c6 100%);">
+                    <div>
+                        <p class="text-[11px] font-bold uppercase tracking-widest text-cyan-200">#1 Most Requested City</p>
+                        <h3 class="text-xl font-extrabold mt-0.5">{{ $topCity->city }}
+                            @if($topCity->region)
+                                <span class="text-xs font-medium text-cyan-200 ml-1.5">({{ $topCity->region }})</span>
+                            @endif
+                        </h3>
+                    </div>
+                    <div class="flex items-center gap-3 text-xs">
+                        <span class="px-3 py-1 rounded-full bg-white/15 font-bold">{{ $topCity->request_count }} requests ({{ $topCityInsights['share_percent'] }}%)</span>
+                        <span class="px-3 py-1 rounded-full bg-white/15 font-bold">{{ $topCity->passenger_count }} passengers</span>
+                    </div>
+                </div>
+
+                <div class="p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                    <div class="lg:col-span-5 space-y-4">
+                        <div>
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-2">Primary Reasons / Purposes</p>
+                            <div class="space-y-2">
+                                @forelse($topCityInsights['top_purposes'] as $purpose => $cnt)
+                                    <div class="flex items-center justify-between gap-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 px-3.5 py-2 text-xs">
+                                        <span class="font-medium text-gray-700 dark:text-slate-200 truncate">{{ $purpose }}</span>
+                                        <span class="font-bold text-[#084c57] dark:text-cyan-300 tabular-nums">{{ $cnt }}</span>
+                                    </div>
+                                @empty
+                                    <p class="text-xs text-gray-400">No purpose details recorded.</p>
+                                @endforelse
+                            </div>
+                        </div>
+                        <div>
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-2">Top Requesting Projects</p>
+                            <div class="flex flex-wrap gap-1.5">
+                                @foreach($topCityInsights['top_projects'] as $projName => $cnt)
+                                    <span class="px-2.5 py-1 rounded-lg bg-cyan-50 dark:bg-cyan-950/50 text-[#084c57] dark:text-cyan-300 text-xs font-semibold">
+                                        {{ $projName }} ({{ $cnt }})
+                                    </span>
+                                @endforeach
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-7">
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-2">6-Month Demand Trend for {{ $topCity->city }}</p>
+                        <div style="height: 185px;">
+                            <canvas id="topCityTrendChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        @endif
+
         {{-- Chart --}}
         @if($cityStats->isNotEmpty())
-            <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-gray-100 dark:border-slate-700 p-6">
-                <h2 class="text-base font-bold text-gray-700 dark:text-slate-100 mb-1">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-gray-100 dark:border-slate-800 p-6">
+                <h2 class="text-base font-bold text-gray-800 dark:text-slate-100 mb-1">
                     Top {{ min(10, $cityStats->count()) }} Cities
                     @if($cityField === 'destination')
                         (by destination)
@@ -129,8 +190,8 @@
                         (origin + destination combined)
                     @endif
                 </h2>
-                <p class="text-sm text-gray-500 dark:text-slate-400 mb-4">Number of travel requests selecting each city</p>
-                <div style="height: 320px;">
+                <p class="text-xs text-gray-500 dark:text-slate-400 mb-4">Number of travel requests selecting each city</p>
+                <div style="height: 300px;">
                     <canvas id="cityChart"></canvas>
                 </div>
             </div>
@@ -172,15 +233,15 @@
                                 </td>
                                 <td class="px-6 py-4 font-semibold text-gray-800 dark:text-slate-100">{{ $row->city }}</td>
                                 <td class="px-6 py-4 text-gray-500 dark:text-slate-400">{{ $row->region ?? '—' }}</td>
-                                <td class="px-6 py-4 text-right font-bold text-indigo-600 dark:text-indigo-400">{{ $row->request_count }}</td>
-                                <td class="px-6 py-4 text-right text-gray-600 dark:text-slate-300">{{ $row->passenger_count }}</td>
+                                <td class="px-6 py-4 text-right font-bold text-[#084c57] dark:text-cyan-300 tabular-nums">{{ $row->request_count }}</td>
+                                <td class="px-6 py-4 text-right text-gray-600 dark:text-slate-300 tabular-nums">{{ $row->passenger_count }}</td>
                                 <td class="px-6 py-4 min-w-[140px]">
                                     @php $pct = round(($row->request_count / $maxCount) * 100); @endphp
                                     <div class="flex items-center gap-2">
                                         <div class="flex-1 h-2 rounded-full bg-gray-100 dark:bg-slate-800 overflow-hidden">
-                                            <div class="h-full rounded-full bg-indigo-500" style="width: {{ $pct }}%"></div>
+                                            <div class="h-full rounded-full" style="width: {{ $pct }}%; background: linear-gradient(90deg,#084c57,#00a8c6);"></div>
                                         </div>
-                                        <span class="text-xs text-gray-400 w-8 text-right">{{ $pct }}%</span>
+                                        <span class="text-xs text-gray-400 w-8 text-right tabular-nums">{{ $pct }}%</span>
                                     </div>
                                 </td>
                             </tr>
@@ -205,6 +266,35 @@
                 const gridColor = isDark ? '#1f2937' : '#f1f5f9';
                 const ctx = document.getElementById('cityChart');
 
+                const trendCtx = document.getElementById('topCityTrendChart');
+                if (trendCtx) {
+                    new Chart(trendCtx.getContext('2d'), {
+                        type: 'line',
+                        data: {
+                            labels: {!! json_encode($topCityInsights['monthly_labels'] ?? []) !!},
+                            datasets: [{
+                                label: 'Requests',
+                                data: {!! json_encode($topCityInsights['monthly_counts'] ?? []) !!},
+                                borderColor: '#00a8c6',
+                                backgroundColor: 'rgba(0, 168, 198, 0.14)',
+                                fill: true,
+                                tension: 0.35,
+                                pointBackgroundColor: '#084c57',
+                                pointRadius: 4,
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: { legend: { display: false } },
+                            scales: {
+                                y: { beginAtZero: true, ticks: { stepSize: 1, color: textColor }, grid: { color: gridColor } },
+                                x: { ticks: { color: textColor }, grid: { display: false } }
+                            }
+                        }
+                    });
+                }
+
                 if (ctx) {
                     new Chart(ctx.getContext('2d'), {
                         type: 'bar',
@@ -213,7 +303,7 @@
                             datasets: [{
                                 label: 'Requests',
                                 data: {!! json_encode($chartData['data']) !!},
-                                backgroundColor: '#8b5cf6',
+                                backgroundColor: '#00a8c6',
                                 borderRadius: 8,
                             }]
                         },

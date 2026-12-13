@@ -8,8 +8,16 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class TravelRequest extends Model
 {
+    public const CATEGORY_FOR_SELF = 'for_self';
+    public const CATEGORY_ON_BEHALF = 'on_behalf';
+
     protected $fillable = [
         'user_id',
+        'is_on_behalf',
+        'booking_category',
+        'traveler_name',
+        'traveler_department',
+        'phone_number',
         'project_id',
         'destination',
         'origin',
@@ -31,6 +39,7 @@ class TravelRequest extends Model
     ];
 
     protected $casts = [
+        'is_on_behalf' => 'boolean',
         'additional_passengers' => 'array',
         'pm_approved_at' => 'datetime',
         'hod_approved_at' => 'datetime',
@@ -49,14 +58,47 @@ class TravelRequest extends Model
             : [];
     }
 
+    public function isCategorized(): bool
+    {
+        return in_array($this->booking_category, [self::CATEGORY_FOR_SELF, self::CATEGORY_ON_BEHALF], true);
+    }
+
+    public function isForSelf(): bool
+    {
+        return $this->booking_category === self::CATEGORY_FOR_SELF;
+    }
+
+    public function isOnBehalfCategory(): bool
+    {
+        return $this->booking_category === self::CATEGORY_ON_BEHALF;
+    }
+
+    public function bookingCategoryLabel(): ?string
+    {
+        return match ($this->booking_category) {
+            self::CATEGORY_FOR_SELF => 'For Self',
+            self::CATEGORY_ON_BEHALF => 'On Behalf',
+            default => null,
+        };
+    }
+
+    public function primaryTravelerName(): string
+    {
+        if ($this->is_on_behalf && filled($this->traveler_name)) {
+            return (string) $this->traveler_name;
+        }
+
+        return (string) ($this->user?->name ?? 'Unknown');
+    }
+
     /**
-     * Requester plus any additional passengers (for display).
+     * Primary traveler plus any additional passengers (for display).
      *
      * @return array<int, string>
      */
     public function allPassengerNames(): array
     {
-        $names = array_filter([$this->user?->name]);
+        $names = array_filter([$this->primaryTravelerName()]);
 
         return array_merge($names, $this->additionalPassengerNames());
     }
