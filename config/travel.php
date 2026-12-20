@@ -11,4 +11,5 @@ return [
     |
     */
     'commercial_director_email' => env('COMMERCIAL_DIRECTOR_EMAIL', 'Henokp@eeigconstruction.com'),
+    'ios_app_url' => env('IOS_APP_URL'),
 ];

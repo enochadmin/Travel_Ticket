@@ -12,6 +12,89 @@ Route::get('/', function () {
     ]);
 });
 
+Route::get('/download-app', function (\Illuminate\Http\Request $request) {
+    $platform = strtolower((string) $request->query('platform', 'android'));
+
+    if ($platform === 'ios') {
+        $iosUrl = config('travel.ios_app_url');
+        if (filled($iosUrl)) {
+            return redirect()->away($iosUrl);
+        }
+
+        $ipaPath = public_path('downloads/eec-travelpass.ipa');
+        if (file_exists($ipaPath)) {
+            return response()->download($ipaPath, 'EEC-TravelPass.ipa', [
+                'Content-Type' => 'application/octet-stream',
+            ]);
+        }
+
+        abort(404, 'iOS package (.ipa) is not published yet.');
+    }
+
+    $apkPath = public_path('downloads/eec-travelpass.apk');
+    if (! file_exists($apkPath)) {
+        abort(404, 'Android APK package is not published yet.');
+    }
+
+    return response()->download($apkPath, 'EEC-TravelPass.apk', [
+        'Content-Type' => 'application/vnd.android.package-archive',
+    ]);
+})->name('app.download');
+
+Route::get('/download-app/manifest.plist', function () {
+    $ipaPath = public_path('downloads/eec-travelpass.ipa');
+    if (! file_exists($ipaPath)) {
+        abort(404, 'iOS IPA package is not published yet.');
+    }
+
+    $ipaUrl = htmlspecialchars(url('/download-app?platform=ios'), ENT_XML1, 'UTF-8');
+    $iconUrl = htmlspecialchars(asset('images/eec-logo.png'), ENT_XML1, 'UTF-8');
+
+    $plist = <<<XML
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>items</key>
+    <array>
+        <dict>
+            <key>assets</key>
+            <array>
+                <dict>
+                    <key>kind</key>
+                    <string>software-package</string>
+                    <key>url</key>
+                    <string>{$ipaUrl}</string>
+                </dict>
+                <dict>
+                    <key>kind</key>
+                    <string>display-image</string>
+                    <key>url</key>
+                    <string>{$iconUrl}</string>
+                </dict>
+            </array>
+            <key>metadata</key>
+            <dict>
+                <key>bundle-identifier</key>
+                <string>com.eec.travel.eecTravelApp</string>
+                <key>bundle-version</key>
+                <string>1.0.0</string>
+                <key>kind</key>
+                <string>software</string>
+                <key>title</key>
+                <string>EEC TravelPass</string>
+            </dict>
+        </dict>
+    </array>
+</dict>
+</plist>
+XML;
+
+    return response($plist, 200, [
+        'Content-Type' => 'application/xml',
+    ]);
+})->name('app.ios-manifest');
+
 use App\Http\Controllers\DashboardController;
 
 Route::get('/dashboard', [DashboardController::class, 'index'])

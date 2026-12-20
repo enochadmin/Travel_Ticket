@@ -17,7 +17,7 @@ class MobileAuthController extends MobileApiController
             'password' => ['required', 'string'],
         ]);
 
-        $user = User::with('roles')->where('email', $credentials['email'])->first();
+        $user = User::with(['roles', 'permissions'])->where('email', $credentials['email'])->first();
 
         if (! $user || ! Hash::check($credentials['password'], $user->password)) {
             throw ValidationException::withMessages([
@@ -25,9 +25,17 @@ class MobileAuthController extends MobileApiController
             ]);
         }
 
+        if ($user->status === 'inactive') {
+            throw ValidationException::withMessages([
+                'email' => ['Your account is inactive. Please contact an administrator.'],
+            ]);
+        }
+
         return response()->json([
             'token' => $this->tokenFor($user),
             'user' => $this->serializeUser($user),
+            'cached_phone' => $this->resolveCachedPhone($user),
+            'unread_notifications_count' => $user->unreadNotifications()->count(),
         ]);
     }
 
@@ -41,6 +49,8 @@ class MobileAuthController extends MobileApiController
 
         return response()->json([
             'user' => $this->serializeUser($user),
+            'cached_phone' => $this->resolveCachedPhone($user),
+            'unread_notifications_count' => $user->unreadNotifications()->count(),
         ]);
     }
 

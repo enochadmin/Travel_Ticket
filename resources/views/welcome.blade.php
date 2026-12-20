@@ -858,8 +858,24 @@
 </section>
 
 <!-- FOOTER -->
-<footer class="py-10 text-center text-muted-theme text-sm border-t" style="border-color: var(--border-subtle);">
-    © {{ date('Y') }} EEC Travel System
+@php
+    $hasAndroidApk = file_exists(public_path('downloads/eec-travelpass.apk'));
+    $hasIosIpa = file_exists(public_path('downloads/eec-travelpass.ipa'));
+    $iosStoreUrl = config('travel.ios_app_url');
+    $hasMobileDownloads = $hasAndroidApk || $hasIosIpa || filled($iosStoreUrl);
+@endphp
+<footer class="py-8 px-6 text-center text-muted-theme text-sm border-t flex flex-col items-center gap-3" style="border-color: var(--border-subtle);">
+    @if($hasMobileDownloads)
+        <button type="button" id="openDownloadModalBtn"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-soft-theme hover:opacity-90 transition cursor-pointer"
+                style="border: 1px solid var(--border-subtle); background: rgba(0, 168, 198, 0.08);">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" style="color: var(--eec-cyan);" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            Download Mobile App
+        </button>
+    @endif
+    <span>© {{ date('Y') }} EEC Travel System</span>
 </footer>
 
 @guest
@@ -1255,6 +1271,126 @@
         window.setTimeout(show, 1100);
     })();
 </script>
+
+@if($hasMobileDownloads)
+<!-- Mobile App Platform Picker Modal (Android / iOS) -->
+<div id="downloadPlatformModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4" style="background: rgba(2, 11, 16, 0.72); backdrop-filter: blur(6px);" role="dialog" aria-modal="true" aria-labelledby="downloadModalTitle">
+    <div class="surface-card rounded-2xl max-w-lg w-full p-6 sm:p-7 relative shadow-2xl">
+        <button type="button" id="closeDownloadModalBtn" aria-label="Close download modal"
+                class="absolute top-4 right-4 w-9 h-9 rounded-xl inline-flex items-center justify-center text-muted-theme hover:opacity-80"
+                style="border: 1px solid var(--border-subtle);">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+        </button>
+
+        <span class="text-xs font-bold uppercase tracking-[0.16em]" style="color: var(--eec-cyan);">Mobile App</span>
+        <h3 id="downloadModalTitle" class="text-2xl font-bold mt-1">Download EEC TravelPass</h3>
+        <p class="text-sm text-muted-theme mt-1">Choose your device platform to install the mobile app.</p>
+
+        <div class="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {{-- Android Option --}}
+            <div class="rounded-xl p-4 flex flex-col justify-between gap-4" style="border: 1px solid var(--border-subtle); background: rgba(0, 168, 198, 0.05);">
+                <div>
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-10 h-10 rounded-xl inline-flex items-center justify-center text-white" style="background: linear-gradient(135deg, #053841, #00a8c6);">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85a.637.637 0 00-.83.22l-1.88 3.24a11.43 11.43 0 00-8.94 0L5.65 5.67a.643.643 0 00-.87-.2c-.28.18-.37.54-.22.83L6.4 9.48A10.78 10.78 0 001 18h22a10.78 10.78 0 00-5.4-8.52zM7 15.25a1.25 1.25 0 110-2.5 1.25 1.25 0 010 2.5zm10 0a1.25 1.25 0 110-2.5 1.25 1.25 0 010 2.5z"/>
+                            </svg>
+                        </span>
+                        <div>
+                            <h4 class="font-bold text-base">Android</h4>
+                            <p class="text-xs text-muted-theme">APK Installer</p>
+                        </div>
+                    </div>
+                    <p class="text-xs text-muted-theme mt-3 leading-relaxed">
+                        Direct APK download for Android phones &amp; tablets. Allow install from browser if prompted.
+                    </p>
+                </div>
+                @if($hasAndroidApk)
+                    <a href="{{ route('app.download', ['platform' => 'android']) }}"
+                       class="inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold text-white transition hover:opacity-95"
+                       style="background: linear-gradient(135deg, #053841, #00a8c6);">
+                        Download APK
+                    </a>
+                @else
+                    <span class="text-xs text-muted-theme italic">APK not published yet</span>
+                @endif
+            </div>
+
+            {{-- iOS Option --}}
+            <div class="rounded-xl p-4 flex flex-col justify-between gap-4" style="border: 1px solid var(--border-subtle); background: rgba(14, 165, 233, 0.05);">
+                <div>
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-10 h-10 rounded-xl inline-flex items-center justify-center text-white bg-slate-800">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.33c.64-.78 1.08-1.86.96-2.94-.93.04-2.05.62-2.71 1.4-.58.68-1.1 1.78-.96 2.84 1.04.08 2.07-.52 2.71-1.3z"/>
+                            </svg>
+                        </span>
+                        <div>
+                            <h4 class="font-bold text-base">iPhone / iPad</h4>
+                            <p class="text-xs text-muted-theme">iOS App</p>
+                        </div>
+                    </div>
+                    <p class="text-xs text-muted-theme mt-3 leading-relaxed">
+                        @if(filled($iosStoreUrl))
+                            Install the native iOS app on your iPhone or iPad via TestFlight / App Store.
+                        @elseif($hasIosIpa)
+                            Direct over-the-air (OTA) native iOS app installation for iPhone &amp; iPad (requires HTTPS).
+                        @else
+                            Native iOS build (<code>.ipa</code>) is not uploaded yet. Upload a signed <code>.ipa</code> or set <code>IOS_APP_URL</code>.
+                        @endif
+                    </p>
+                </div>
+                <div class="flex flex-col gap-2">
+                    @if(filled($iosStoreUrl))
+                        <a href="{{ $iosStoreUrl }}"
+                           class="inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold text-white bg-sky-500 hover:bg-sky-400 transition">
+                            Install iOS App
+                        </a>
+                    @elseif($hasIosIpa)
+                        <a href="itms-services://?action=download-manifest&url={{ urlencode(route('app.ios-manifest')) }}"
+                           class="inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold text-white bg-sky-500 hover:bg-sky-400 transition">
+                            Install iOS App (.ipa)
+                        </a>
+                    @else
+                        <span class="inline-flex items-center justify-center rounded-xl px-4 py-2.5 text-xs font-semibold text-muted-theme"
+                              style="border: 1px dashed var(--border-subtle);">
+                            iOS (.ipa) Pending Mac Build
+                        </span>
+                    @endif
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    (function () {
+        const modal = document.getElementById('downloadPlatformModal');
+        const openBtn = document.getElementById('openDownloadModalBtn');
+        const closeBtn = document.getElementById('closeDownloadModalBtn');
+        if (!modal || !openBtn || !closeBtn) return;
+
+        const openModal = () => {
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+        const closeModal = () => {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        openBtn.addEventListener('click', openModal);
+        closeBtn.addEventListener('click', closeModal);
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) closeModal();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeModal();
+        });
+    })();
+</script>
+@endif
 
 </body>
 </html>
