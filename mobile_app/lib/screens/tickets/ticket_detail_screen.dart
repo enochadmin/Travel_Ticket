@@ -254,15 +254,10 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                             Container(
                               padding: const EdgeInsets.all(18),
                               decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(18),
-                                gradient: const LinearGradient(
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                  colors: [
-                                    EecColors.deepTealDark,
-                                    EecColors.deepTeal,
-                                    EecColors.cyanPrimary,
-                                  ],
+                                color: isDark ? EecColors.deepTealDark : EecColors.deepTealDark,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.08),
                                 ),
                               ),
                               child: Column(
@@ -587,6 +582,9 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
   }
 
   Widget? _buildActionBar(TravelRequestModel ticket, dynamic user) {
+    if (user?.impersonating == true) {
+      return null;
+    }
     final isReception = user?.isReception == true;
 
     if (isReception && ticket.status == 'approved') {

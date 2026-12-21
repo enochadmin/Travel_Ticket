@@ -47,6 +47,8 @@ class AppUser {
   final String? avatarUrl;
   final List<String> roles;
   final List<String> permissions;
+  final bool impersonating;
+  final UserSummary? impersonator;
 
   const AppUser({
     required this.id,
@@ -60,10 +62,13 @@ class AppUser {
     this.avatarUrl,
     required this.roles,
     required this.permissions,
+    this.impersonating = false,
+    this.impersonator,
   });
 
   factory AppUser.fromJson(Map<String, dynamic> json) {
     final name = (json['name'] ?? '').toString();
+    final impersonatorJson = json['impersonator'] as Map<String, dynamic>?;
     return AppUser(
       id: (json['id'] as num?)?.toInt() ?? 0,
       name: name,
@@ -76,6 +81,8 @@ class AppUser {
       avatarUrl: json['avatar_url']?.toString(),
       roles: (json['roles'] as List<dynamic>? ?? const []).map((e) => e.toString()).toList(),
       permissions: (json['permissions'] as List<dynamic>? ?? const []).map((e) => e.toString()).toList(),
+      impersonating: json['impersonating'] == true,
+      impersonator: impersonatorJson != null ? UserSummary.fromJson(impersonatorJson) : null,
     );
   }
 
@@ -88,7 +95,7 @@ class AppUser {
   bool get isCeo => hasRole('ceo');
   bool get isAdmin => hasRole('admin');
   bool get isApprover => isProjectManager || isCommercialDirector || isCeo || isAdmin;
-  bool get canCreateRequests => !isReception;
+  bool get canCreateRequests => !isReception && !impersonating;
 
   String get primaryRoleLabel {
     if (isReception) return 'Reception Booker';

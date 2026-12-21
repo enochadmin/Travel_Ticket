@@ -12,7 +12,7 @@ Native Flutter mobile client for **EEC Travel Ticket Management** (Android & iOS
 
 ```powershell
 cd mobile_app
-flutter build apk --release --dart-define=API_BASE_URL=https://your-cpanel-domain.com/api
+flutter build apk --release --dart-define=API_BASE_URL=https://travelticketing.eecproducts.com/api
 ```
 Copy `mobile_app/build/app/outputs/flutter-apk/app-release.apk` to `public/downloads/eec-travelpass.apk`.
 
@@ -22,7 +22,7 @@ Apple requires macOS + Xcode to compile and sign iOS `.ipa` binaries (this canno
 1. **On a Mac with Xcode & an Apple Developer account:**
    ```bash
    cd mobile_app
-   flutter build ipa --release --dart-define=API_BASE_URL=https://your-cpanel-domain.com/api
+   flutter build ipa --release --dart-define=API_BASE_URL=https://travelticketing.eecproducts.com/api
    ```
 2. **Without owning a Mac (Cloud macOS build):**
    Run the included GitHub Actions workflow `.github/workflows/build-ios.yml` on `macos-latest`.

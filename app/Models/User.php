@@ -57,13 +57,20 @@ class User extends Authenticatable
             'password' => 'hashed',
             'must_change_password' => 'boolean',
             'last_activity_at' => 'datetime',
+            'mobile_last_activity_at' => 'datetime',
             'booking_category_guide_seen_at' => 'datetime',
+            'cm_cleanup_guide_seen_at' => 'datetime',
         ];
     }
 
     public function hasSeenBookingCategoryGuide(): bool
     {
         return $this->booking_category_guide_seen_at !== null;
+    }
+
+    public function hasSeenCmCleanupGuide(): bool
+    {
+        return $this->cm_cleanup_guide_seen_at !== null;
     }
 
     /**

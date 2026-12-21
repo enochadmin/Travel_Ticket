@@ -160,6 +160,7 @@ class ReceptionQueueScreenState extends State<ReceptionQueueScreen> {
   @override
   Widget build(BuildContext context) {
     final isWide = MediaQuery.of(context).size.width >= 760;
+    final readOnly = widget.session.user?.impersonating == true;
 
     return Scaffold(
       body: Center(
@@ -203,7 +204,7 @@ class ReceptionQueueScreenState extends State<ReceptionQueueScreen> {
                                 refresh();
                               },
                             ),
-                            if (!_showArchived && _selectedIds.isNotEmpty && isWide)
+                            if (!_showArchived && !readOnly && _selectedIds.isNotEmpty && isWide)
                               ElevatedButton.icon(
                                 onPressed: _processing ? null : _processSelected,
                                 icon: const Icon(Icons.inventory_2_outlined, size: 18),
@@ -304,7 +305,7 @@ class ReceptionQueueScreenState extends State<ReceptionQueueScreen> {
                                     final selected = _selectedIds.contains(ticket.id);
                                     return TicketCard(
                                       ticket: ticket,
-                                      selectable: !_showArchived,
+                                      selectable: !_showArchived && !readOnly,
                                       selected: selected,
                                       onSelectedChanged: (value) {
                                         setState(() {
@@ -316,7 +317,7 @@ class ReceptionQueueScreenState extends State<ReceptionQueueScreen> {
                                         });
                                       },
                                       onTap: () => _openDetail(ticket),
-                                      trailingAction: !_showArchived
+                                      trailingAction: !_showArchived && !readOnly
                                           ? FilledButton.tonalIcon(
                                               style: FilledButton.styleFrom(
                                                 backgroundColor:
@@ -339,7 +340,7 @@ class ReceptionQueueScreenState extends State<ReceptionQueueScreen> {
           ),
         ),
       ),
-      floatingActionButton: !_showArchived && _selectedIds.isNotEmpty && !isWide
+      floatingActionButton: !_showArchived && !readOnly && _selectedIds.isNotEmpty && !isWide
           ? FloatingActionButton.extended(
               onPressed: _processing ? null : _processSelected,
               backgroundColor: EecColors.deepTeal,

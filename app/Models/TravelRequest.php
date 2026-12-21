@@ -5,9 +5,12 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class TravelRequest extends Model
 {
+    use SoftDeletes;
+
     public const CATEGORY_FOR_SELF = 'for_self';
     public const CATEGORY_ON_BEHALF = 'on_behalf';
 
@@ -36,6 +39,7 @@ class TravelRequest extends Model
         'hod_approved_at',
         'archived_at',
         'archived_by',
+        'deleted_by',
     ];
 
     protected $casts = [
@@ -44,6 +48,7 @@ class TravelRequest extends Model
         'pm_approved_at' => 'datetime',
         'hod_approved_at' => 'datetime',
         'archived_at' => 'datetime',
+        'deleted_at' => 'datetime',
     ];
 
     /**
@@ -126,6 +131,32 @@ class TravelRequest extends Model
     public function archivedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'archived_by');
+    }
+
+    public function deletedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'deleted_by');
+    }
+
+    public function ageDays(): int
+    {
+        if (! $this->created_at) {
+            return 0;
+        }
+
+        return max(0, (int) floor((now()->startOfDay()->timestamp - $this->created_at->copy()->startOfDay()->timestamp) / 86400));
+    }
+
+    public function scopeOutdatedUnprocessed(Builder $query, int $days = 10): Builder
+    {
+        return $query->whereNull('archived_at')
+            ->where('created_at', '<=', now()->subDays(max(1, $days)));
+    }
+
+    public function scopePastTravelDateUnprocessed(Builder $query): Builder
+    {
+        return $query->whereNull('archived_at')
+            ->whereDate('travel_date', '<', today());
     }
 
     public function scopeForHeadOffice(Builder $query): Builder

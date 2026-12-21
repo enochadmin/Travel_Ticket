@@ -673,6 +673,7 @@
 
     {{-- ============= COMMERCIAL DIRECTOR DASHBOARD ============= --}}
     @hasrole('commercial-director')
+    @include('travel_requests._cm_cleanup_popup', ['showCmCleanupGuide' => $showCmCleanupGuide ?? false])
     <div class="space-y-6">
         {{-- Header --}}
         <div class="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-sm">

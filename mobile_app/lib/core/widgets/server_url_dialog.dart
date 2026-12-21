@@ -14,7 +14,7 @@ Future<void> showServerUrlDialog(BuildContext context, AuthSession session) asyn
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'Choose a preset or enter your Laravel TravelPass API URL.',
+            'Choose a development preset or enter an API URL.',
             style: TextStyle(fontSize: 12.5),
           ),
           const SizedBox(height: 10),
@@ -23,8 +23,8 @@ Future<void> showServerUrlDialog(BuildContext context, AuthSession session) asyn
             runSpacing: 6,
             children: [
               ActionChip(
-                label: const Text('Same Wi-Fi LAN'),
-                onPressed: () => controller.text = ApiConfig.localLanBaseUrl,
+                label: const Text('Cloud (EEC)'),
+                onPressed: () => controller.text = ApiConfig.productionBaseUrl,
               ),
               ActionChip(
                 label: const Text('Emulator'),
@@ -42,7 +42,7 @@ Future<void> showServerUrlDialog(BuildContext context, AuthSession session) asyn
             keyboardType: TextInputType.url,
             decoration: const InputDecoration(
               labelText: 'API Base URL',
-              hintText: ApiConfig.localLanBaseUrl,
+              hintText: ApiConfig.productionBaseUrl,
             ),
           ),
         ],
@@ -65,7 +65,7 @@ Future<void> showServerUrlDialog(BuildContext context, AuthSession session) asyn
     await session.setBaseUrl(updated);
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Server URL set to ${session.baseUrl}')),
+        const SnackBar(content: Text('Server connection updated.')),
       );
     }
   }

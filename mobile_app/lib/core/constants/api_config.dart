@@ -1,8 +1,14 @@
 import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kIsWeb;
 
 class ApiConfig {
+  static const String appVersion = String.fromEnvironment('APP_VERSION', defaultValue: '1.0.0');
+  static const int appBuildNumber = int.fromEnvironment('APP_BUILD_NUMBER', defaultValue: 3);
+  static const int defaultInactivitySeconds = int.fromEnvironment(
+    'INACTIVITY_TIMEOUT_SECONDS',
+    defaultValue: 120,
+  );
   static const String envBaseUrl = String.fromEnvironment('API_BASE_URL');
-  static const String localLanBaseUrl = 'http://192.168.8.220:8000/api';
+  static const String productionBaseUrl = 'https://travelticketing.eecproducts.com/api';
   static const String androidEmulatorBaseUrl = 'http://10.0.2.2:8000/api';
   static const String localhostBaseUrl = 'http://127.0.0.1:8000/api';
 
@@ -22,7 +28,7 @@ class ApiConfig {
     }
     if (defaultTargetPlatform == TargetPlatform.android ||
         defaultTargetPlatform == TargetPlatform.iOS) {
-      return localLanBaseUrl;
+      return productionBaseUrl;
     }
     return localhostBaseUrl;
   }
@@ -33,7 +39,7 @@ class ApiConfig {
       return defaultBaseUrl;
     }
     if (!url.startsWith('http://') && !url.startsWith('https://')) {
-      url = 'http://$url';
+      url = 'https://$url';
     }
     while (url.endsWith('/')) {
       url = url.substring(0, url.length - 1);

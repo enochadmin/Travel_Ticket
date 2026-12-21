@@ -1,6 +1,8 @@
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/app_update_banner.dart';
 import '../../core/widgets/eec_brand_logo.dart';
 import '../../core/widgets/server_url_dialog.dart';
 import '../../services/api_client.dart';
@@ -72,36 +74,39 @@ class _LoginScreenState extends State<LoginScreen> {
           Positioned.fill(
             child: Container(
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: isDark
-                      ? [const Color(0xFF05161F), const Color(0xFF031118), const Color(0xFF020B10)]
-                      : [const Color(0xFFF4FBFB), const Color(0xFFEDF8F9), const Color(0xFFD3EEF0)],
-                ),
+                color: isDark ? EecColors.darkBg : EecColors.lightBg,
               ),
             ),
           ),
           Positioned.fill(
             child: CustomPaint(
               painter: BlueprintGridPainter(
-                lineColor: EecColors.cyanDark.withValues(alpha: isDark ? 0.14 : 0.10),
+                lineColor: (isDark ? EecColors.darkBorder : EecColors.lightBorder)
+                    .withValues(alpha: isDark ? 0.35 : 0.75),
               ),
             ),
           ),
           SafeArea(
             child: Column(
               children: [
+                if (widget.session.shouldPromptUpdate)
+                  AppUpdateBanner(
+                    session: widget.session,
+                    info: widget.session.availableUpdate!,
+                  ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    mainAxisAlignment: kDebugMode
+                        ? MainAxisAlignment.spaceBetween
+                        : MainAxisAlignment.end,
                     children: [
-                      TextButton.icon(
-                        onPressed: _openServerSettings,
-                        icon: const Icon(Icons.dns_outlined, size: 18),
-                        label: const Text('Server URL'),
-                      ),
+                      if (kDebugMode)
+                        TextButton.icon(
+                          onPressed: _openServerSettings,
+                          icon: const Icon(Icons.dns_outlined, size: 18),
+                          label: const Text('Server URL'),
+                        ),
                       IconButton(
                         tooltip: isDark ? 'Switch to light mode' : 'Switch to dark mode',
                         onPressed: widget.session.toggleThemeMode,
@@ -134,7 +139,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                       Text(
                                         'Sign in to TravelPass',
                                         style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                                              fontWeight: FontWeight.w800,
+                                              fontWeight: FontWeight.w600,
                                             ),
                                       ),
                                       const SizedBox(height: 4),
@@ -146,6 +151,43 @@ class _LoginScreenState extends State<LoginScreen> {
                                         ),
                                       ),
                                       const SizedBox(height: 18),
+                                      if (widget.session.sessionNotice != null) ...[
+                                        Container(
+                                          padding: const EdgeInsets.all(12),
+                                          decoration: BoxDecoration(
+                                            color: EecColors.amber.withValues(alpha: 0.10),
+                                            borderRadius: BorderRadius.circular(10),
+                                            border: Border.all(
+                                              color: EecColors.amber.withValues(alpha: 0.35),
+                                            ),
+                                          ),
+                                          child: Row(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              const Icon(Icons.schedule,
+                                                  size: 18, color: EecColors.amber),
+                                              const SizedBox(width: 8),
+                                              Expanded(
+                                                child: Text(
+                                                  widget.session.sessionNotice!,
+                                                  style: TextStyle(
+                                                    fontSize: 12.5,
+                                                    color: isDark
+                                                        ? const Color(0xFFFCD34D)
+                                                        : const Color(0xFF92400E),
+                                                    fontWeight: FontWeight.w500,
+                                                  ),
+                                                ),
+                                              ),
+                                              InkWell(
+                                                onTap: widget.session.clearSessionNotice,
+                                                child: const Icon(Icons.close, size: 16),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        const SizedBox(height: 14),
+                                      ],
                                       if (_errorMessage != null) ...[
                                         Container(
                                           padding: const EdgeInsets.all(12),
@@ -240,15 +282,6 @@ class _LoginScreenState extends State<LoginScreen> {
                                   ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(height: 14),
-                            Text(
-                              'Connected to ${widget.session.baseUrl}',
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                color: isDark ? EecColors.darkMuted : EecColors.lightMuted,
-                              ),
-                              textAlign: TextAlign.center,
                             ),
                           ],
                         ),

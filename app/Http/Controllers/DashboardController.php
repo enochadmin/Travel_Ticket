@@ -135,6 +135,8 @@ class DashboardController extends Controller
             $data['dashboardTitle'] = 'Organization Overview';
             $data['dashboardSubtitle'] = 'Summary of all travel requests across the organization.';
             $data['summaryChartId'] = 'commercialSummaryChart';
+            $data['showCmCleanupGuide'] = ! $user->hasSeenCmCleanupGuide();
+            $data['deletedRequestsCount'] = TravelRequest::onlyTrashed()->count();
 
             // Add trend data (current month vs last month)
             $now = now();
@@ -436,6 +438,8 @@ class DashboardController extends Controller
             'pendingFiltersActive' => false,
             'pendingViewOpen' => false,
             'pendingProjectOptions' => collect(),
+            'showCmCleanupGuide' => false,
+            'deletedRequestsCount' => 0,
         ];
     }
 

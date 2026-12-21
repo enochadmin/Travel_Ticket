@@ -6,8 +6,11 @@ use App\Models\Project;
 use App\Models\ReceptionTicket;
 use App\Models\TravelRequest;
 use App\Models\User;
+use App\Models\UserRegistration;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class MobileDashboardController extends MobileApiController
 {
@@ -97,6 +100,19 @@ class MobileDashboardController extends MobileApiController
             'pending_ceo',
         ])->count();
 
+        $pendingRegistrations = Schema::hasTable('user_registrations')
+            ? UserRegistration::where('status', 'pending')->count()
+            : 0;
+
+        $activeSessions = 0;
+        if (config('session.driver') === 'database' && Schema::hasTable('sessions')) {
+            $activeSince = now()->subMinutes((int) config('session.lifetime', 120))->timestamp;
+            $activeSessions = DB::table('sessions')
+                ->where('last_activity', '>=', $activeSince)
+                ->whereNotNull('user_id')
+                ->count();
+        }
+
         return [
             'role' => 'admin',
             'title' => 'Admin Overview',
@@ -105,6 +121,8 @@ class MobileDashboardController extends MobileApiController
             'total_projects' => Project::count(),
             'active_projects' => Project::where('status', 'active')->count(),
             'unassigned_users' => User::whereNull('project_id')->count(),
+            'pending_registrations' => $pendingRegistrations,
+            'active_sessions' => $activeSessions,
             'total_requests' => TravelRequest::count(),
             'approved' => TravelRequest::where('status', 'approved')->count(),
             'rejected' => TravelRequest::where('status', 'rejected')->count(),
@@ -117,12 +135,12 @@ class MobileDashboardController extends MobileApiController
                 ->get()
                 ->map(fn (TravelRequest $r) => $this->serializeTravelRequest($r, $user))
                 ->values(),
-            'latest_users' => User::with('roles')->latest()->take(5)->get()->map(fn (User $u) => [
-                'id' => $u->id,
-                'name' => $u->name,
-                'email' => $u->email,
-                'roles' => $u->roles->pluck('name')->values(),
-            ])->values(),
+            'latest_users' => User::with(['roles', 'project', 'managedProject'])
+                ->latest()
+                ->take(5)
+                ->get()
+                ->map(fn (User $u) => $this->serializeAdminUser($u, $user->id))
+                ->values(),
             'unread_notifications' => $user->unreadNotifications()->count(),
         ];
     }

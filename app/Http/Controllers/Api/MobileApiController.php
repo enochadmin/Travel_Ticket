@@ -11,12 +11,16 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 
 abstract class MobileApiController extends Controller
 {
+    protected ?User $activeImpersonator = null;
+
     protected function authenticatedUser(Request $request): User|JsonResponse
     {
+        $this->activeImpersonator = null;
         $header = (string) $request->bearerToken();
         $decoded = base64_decode($header, true);
 
@@ -24,8 +28,12 @@ abstract class MobileApiController extends Controller
             return response()->json(['message' => 'Unauthenticated.'], 401);
         }
 
+        if (str_starts_with($decoded, 'imp|')) {
+            return $this->authenticateImpersonationToken($request, $decoded);
+        }
+
         [$userId, $signature] = explode('|', $decoded, 2);
-        $user = User::with(['roles', 'permissions', 'project'])->find($userId);
+        $user = User::with(['roles', 'permissions', 'project', 'managedProject'])->find($userId);
 
         if (! $user || ! hash_equals($this->signatureFor($user), $signature)) {
             return response()->json(['message' => 'Unauthenticated.'], 401);
@@ -35,9 +43,79 @@ abstract class MobileApiController extends Controller
             return response()->json(['message' => 'Your account is inactive. Please contact an administrator.'], 403);
         }
 
+        if (! $request->is('api/logout')) {
+            if ($expired = $this->enforceMobileInactivityTimeout($user, true)) {
+                return $expired;
+            }
+        }
+
         Auth::setUser($user);
 
         return $user;
+    }
+
+    protected function authenticatedAdmin(Request $request): User|JsonResponse
+    {
+        $user = $this->authenticatedUser($request);
+
+        if ($user instanceof JsonResponse) {
+            return $user;
+        }
+
+        if ($this->activeImpersonator !== null) {
+            return response()->json([
+                'message' => 'View-only mode: exit "Open as" before accessing administrator actions.',
+            ], 403);
+        }
+
+        if (! $user->hasRole('admin')) {
+            return response()->json(['message' => 'Unauthorized. Administrator role required.'], 403);
+        }
+
+        return $user;
+    }
+
+    private function authenticateImpersonationToken(Request $request, string $decoded): User|JsonResponse
+    {
+        $parts = explode('|', $decoded, 4);
+        if (count($parts) !== 4) {
+            return response()->json(['message' => 'Unauthenticated.'], 401);
+        }
+
+        [, $adminId, $targetId, $signature] = $parts;
+        $admin = User::with(['roles', 'permissions'])->find($adminId);
+        $target = User::with(['roles', 'permissions', 'project', 'managedProject'])->find($targetId);
+
+        if (! $admin || ! $target || ! hash_equals($this->impersonationSignatureFor($admin, $target), $signature)) {
+            return response()->json(['message' => 'Unauthenticated.'], 401);
+        }
+
+        if (! $admin->hasRole('admin') || $admin->status === 'inactive') {
+            return response()->json(['message' => 'Administrator account is no longer active.'], 403);
+        }
+
+        if ($target->hasRole('admin') || $target->status === 'inactive') {
+            return response()->json(['message' => 'This "Open as" session is no longer valid.'], 403);
+        }
+
+        $isExitOrLogout = $request->is('api/admin/impersonation/exit') || $request->is('api/logout');
+        if (! $request->is('api/logout')) {
+            if ($expired = $this->enforceMobileInactivityTimeout($admin, true)) {
+                return $expired;
+            }
+        }
+
+        if (! $isExitOrLogout && ! in_array($request->method(), ['GET', 'HEAD', 'OPTIONS'], true)) {
+            return response()->json([
+                'message' => 'View-only mode: changes are disabled while using "Open as". Exit to return to your administrator view.',
+            ], 403);
+        }
+
+        $this->activeImpersonator = $admin;
+        $request->attributes->set('impersonator', $admin);
+        Auth::setUser($target);
+
+        return $target;
     }
 
     protected function tokenFor(User $user): string
@@ -45,11 +123,18 @@ abstract class MobileApiController extends Controller
         return base64_encode($user->id . '|' . $this->signatureFor($user));
     }
 
-    protected function serializeUser(User $user): array
+    protected function impersonationTokenFor(User $admin, User $target): string
+    {
+        return base64_encode(
+            'imp|' . $admin->id . '|' . $target->id . '|' . $this->impersonationSignatureFor($admin, $target)
+        );
+    }
+
+    protected function serializeUser(User $user, bool $includeImpersonation = true): array
     {
         $user->loadMissing(['roles', 'permissions']);
 
-        return [
+        $data = [
             'id' => $user->id,
             'name' => $user->name,
             'email' => $user->email,
@@ -61,6 +146,45 @@ abstract class MobileApiController extends Controller
             'avatar_url' => $user->avatarUrl(),
             'roles' => $user->roles->pluck('name')->values()->all(),
             'permissions' => $user->getAllPermissions()->pluck('name')->values()->all(),
+        ];
+
+        if ($includeImpersonation && $this->activeImpersonator !== null) {
+            $data['impersonating'] = true;
+            $data['impersonator'] = $this->serializeUserSummary($this->activeImpersonator);
+        } else {
+            $data['impersonating'] = false;
+            $data['impersonator'] = null;
+        }
+
+        return $data;
+    }
+
+    protected function serializeAdminUser(User $user, int $currentAdminId): array
+    {
+        $user->loadMissing(['roles', 'project', 'managedProject']);
+
+        return [
+            'id' => $user->id,
+            'name' => $user->name,
+            'email' => $user->email,
+            'phone' => $user->phone,
+            'job_title' => $user->job_title,
+            'status' => $user->status ?? 'active',
+            'must_change_password' => (bool) $user->must_change_password,
+            'project_id' => $user->project_id,
+            'project' => $user->project ? $this->serializeProject($user->project) : null,
+            'managed_project' => $user->managedProject ? $this->serializeProject($user->managedProject) : null,
+            'initials' => $user->initials(),
+            'avatar_url' => $user->avatarUrl(),
+            'roles' => $user->roles->pluck('name')->values()->all(),
+            'is_online' => $user->isOnline(),
+            'presence_label' => $user->presenceLabel(),
+            'last_activity_at' => $this->serializeDateTime($user->last_activity_at),
+            'created_at' => $this->serializeDateTime($user->created_at),
+            'can_open_as' => (int) $user->id !== $currentAdminId
+                && ! $user->hasRole('admin')
+                && $user->isActive(),
+            'can_delete' => (int) $user->id !== $currentAdminId,
         ];
     }
 
@@ -90,6 +214,7 @@ abstract class MobileApiController extends Controller
             'region' => $project->region,
             'discipline' => $project->discipline,
             'status' => $project->status,
+            'manager_id' => $project->manager_id,
             'manager_is_commercial_director' => $project->managerIsCommercialDirector(),
         ];
     }
@@ -132,7 +257,7 @@ abstract class MobileApiController extends Controller
             'archived_at' => $this->serializeDateTime($travelRequest->archived_at),
             'created_at' => $this->serializeDateTime($travelRequest->created_at),
             'project' => $travelRequest->project ? $this->serializeProject($travelRequest->project) : null,
-            'user' => $travelRequest->user ? $this->serializeUser($travelRequest->user) : null,
+            'user' => $travelRequest->user ? $this->serializeUser($travelRequest->user, false) : null,
             'pm' => $this->serializeUserSummary($travelRequest->pm),
             'hod' => $this->serializeUserSummary($travelRequest->hod),
             'archived_by' => $this->serializeUserSummary($travelRequest->archivedBy),
@@ -145,6 +270,15 @@ abstract class MobileApiController extends Controller
      */
     protected function actionFlags(User $user, TravelRequest $travelRequest): array
     {
+        if ($this->activeImpersonator !== null) {
+            return [
+                'can_edit' => false,
+                'can_delete' => false,
+                'can_approve' => false,
+                'can_reject' => false,
+            ];
+        }
+
         $isOwner = (int) $travelRequest->user_id === (int) $user->id;
         $isFirstStage = $this->isInFirstApprovalStage($travelRequest, $user);
 
@@ -269,11 +403,47 @@ abstract class MobileApiController extends Controller
         return method_exists($value, 'toIso8601String') ? $value->toIso8601String() : (string) $value;
     }
 
+    private function enforceMobileInactivityTimeout(User $owner, bool $touchGeneralActivity = true): ?JsonResponse
+    {
+        $timeoutMinutes = max(1, (int) config('travel.mobile_inactivity_minutes', 2));
+        $lastMobileActivity = $owner->mobile_last_activity_at;
+
+        if ($lastMobileActivity !== null && $lastMobileActivity->lt(now()->subMinutes($timeoutMinutes))) {
+            return response()->json([
+                'message' => "Signed out due to {$timeoutMinutes} minutes of inactivity. Please sign in again.",
+                'reason' => 'inactivity_timeout',
+            ], 401);
+        }
+
+        $updates = [];
+        if ($lastMobileActivity === null || $lastMobileActivity->lte(now()->subSeconds(15))) {
+            $updates['mobile_last_activity_at'] = now();
+        }
+        if ($touchGeneralActivity && ($owner->last_activity_at === null || $owner->last_activity_at->lte(now()->subMinute()))) {
+            $updates['last_activity_at'] = now();
+        }
+
+        if ($updates !== []) {
+            DB::table('users')->where('id', $owner->id)->update($updates);
+        }
+
+        return null;
+    }
+
     private function signatureFor(User $user): string
     {
         return hash_hmac(
             'sha256',
             $user->id . '|' . $user->password,
+            (string) config('app.key')
+        );
+    }
+
+    private function impersonationSignatureFor(User $admin, User $target): string
+    {
+        return hash_hmac(
+            'sha256',
+            'imp|' . $admin->id . '|' . $admin->password . '|' . $target->id . '|' . $target->password,
             (string) config('app.key')
         );
     }

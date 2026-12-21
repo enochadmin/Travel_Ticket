@@ -1,3 +1,4 @@
+import 'admin_models.dart';
 import 'project_model.dart';
 import 'travel_request_model.dart';
 
@@ -32,12 +33,19 @@ class DashboardModel {
   final int myTotal;
   final int myPending;
   final int unreadNotifications;
+  final int totalUsers;
+  final int totalProjects;
+  final int activeProjects;
+  final int unassignedUsers;
+  final int pendingRegistrations;
+  final int activeSessions;
   final ProjectModel? project;
   final TravelRequestModel? nextUpcomingTrip;
   final List<TravelRequestModel> queue;
   final List<TravelRequestModel> recentRequests;
   final List<TravelRequestModel> recentArchived;
   final List<DestinationStat> topDestinations;
+  final List<AdminUserItem> latestUsers;
 
   const DashboardModel({
     required this.role,
@@ -56,12 +64,19 @@ class DashboardModel {
     required this.myTotal,
     required this.myPending,
     required this.unreadNotifications,
+    this.totalUsers = 0,
+    this.totalProjects = 0,
+    this.activeProjects = 0,
+    this.unassignedUsers = 0,
+    this.pendingRegistrations = 0,
+    this.activeSessions = 0,
     this.project,
     this.nextUpcomingTrip,
     required this.queue,
     required this.recentRequests,
     required this.recentArchived,
     required this.topDestinations,
+    this.latestUsers = const [],
   });
 
   factory DashboardModel.fromJson(Map<String, dynamic> json) {
@@ -93,6 +108,12 @@ class DashboardModel {
       myTotal: (json['my_total'] as num?)?.toInt() ?? 0,
       myPending: (json['my_pending'] as num?)?.toInt() ?? 0,
       unreadNotifications: (json['unread_notifications'] as num?)?.toInt() ?? 0,
+      totalUsers: (json['total_users'] as num?)?.toInt() ?? 0,
+      totalProjects: (json['total_projects'] as num?)?.toInt() ?? 0,
+      activeProjects: (json['active_projects'] as num?)?.toInt() ?? 0,
+      unassignedUsers: (json['unassigned_users'] as num?)?.toInt() ?? 0,
+      pendingRegistrations: (json['pending_registrations'] as num?)?.toInt() ?? 0,
+      activeSessions: (json['active_sessions'] as num?)?.toInt() ?? 0,
       project: projectJson != null ? ProjectModel.fromJson(projectJson) : null,
       nextUpcomingTrip: nextTripJson != null ? TravelRequestModel.fromJson(nextTripJson) : null,
       queue: parseList('queue'),
@@ -101,6 +122,10 @@ class DashboardModel {
       topDestinations: (json['top_destinations'] as List<dynamic>? ?? const [])
           .whereType<Map<String, dynamic>>()
           .map(DestinationStat.fromJson)
+          .toList(),
+      latestUsers: (json['latest_users'] as List<dynamic>? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(AdminUserItem.fromJson)
           .toList(),
     );
   }

@@ -4,6 +4,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/status_badge.dart';
 import '../../core/widgets/ticket_card.dart';
+import '../../models/admin_models.dart';
 import '../../models/dashboard_model.dart';
 import '../../models/travel_request_model.dart';
 import '../../services/api_client.dart';
@@ -16,12 +17,14 @@ class DashboardScreen extends StatefulWidget {
   final AuthSession session;
   final void Function({String? view, String? status}) onOpenTickets;
   final void Function({required bool archived}) onOpenReception;
+  final void Function(int tabIndex, {bool? unassignedUsersOnly})? onOpenAdminTab;
 
   const DashboardScreen({
     super.key,
     required this.session,
     required this.onOpenTickets,
     required this.onOpenReception,
+    this.onOpenAdminTab,
   });
 
   @override
@@ -33,10 +36,13 @@ class DashboardScreenState extends State<DashboardScreen> {
   String? _error;
   DashboardModel? _dashboard;
   int? _busyTicketId;
+  String? _lastIdentity;
 
   @override
   void initState() {
     super.initState();
+    final user = widget.session.user;
+    _lastIdentity = '${user?.id}_${user?.impersonating}';
     refresh();
   }
 
@@ -148,6 +154,39 @@ class DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
+  Future<void> _openAsUser(AdminUserItem target) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Open as ${target.name}?'),
+        content: const Text(
+          'You will preview their workspace in read-only mode until you exit back to Administrator.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Open Read-Only'),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true) return;
+
+    try {
+      final msg = await widget.session.startImpersonation(target.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(msg), backgroundColor: EecColors.deepTeal),
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message), backgroundColor: EecColors.rose),
+      );
+    }
+  }
+
   Future<void> _bookTicket(TravelRequestModel ticket) async {
     final updated = await showReceptionBookSheet(
       context,
@@ -168,6 +207,14 @@ class DashboardScreenState extends State<DashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final user = widget.session.user;
+    final identity = '${user?.id}_${user?.impersonating}';
+    if (_lastIdentity != identity) {
+      _lastIdentity = identity;
+      _dashboard = null;
+      _error = null;
+      _loading = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) => refresh());
+    }
     if (_loading) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -214,23 +261,41 @@ class DashboardScreenState extends State<DashboardScreen> {
                       ),
                     ],
 
-                    // Web-style Welcome / Role Header Card
-                    _WelcomeBanner(
+                    // Clean Editorial Welcome Header (matches Web version)
+                    _WelcomeHeader(
                       userName: user?.name ?? 'User',
-                      roleLabel: user?.primaryRoleLabel ?? 'TravelPass',
-                      title: dash.title,
-                      subtitle: dash.subtitle,
-                      totalRequests: dash.totalRequests,
-                      canCreate: user?.canCreateRequests == true,
+                      subtitle: dash.role == 'admin'
+                          ? 'Organization-wide travel desk overview'
+                          : (dash.project?.name ?? dash.subtitle),
+                      canCreate: user?.canCreateRequests == true && dash.role != 'admin',
                       isReception: user?.isReception == true,
                       onCreate: _openCreate,
                       onOpenReceptionQueue: () => widget.onOpenReception(archived: false),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 18),
 
                     // Compact Responsive Stat Cards (matches Web layout, never giant)
                     _buildCompactStats(dash, constraints.maxWidth),
                     const SizedBox(height: 18),
+
+                    if (dash.role == 'admin' && widget.onOpenAdminTab != null) ...[
+                      _AdminQuickToolsCard(
+                        pendingRegistrations: dash.pendingRegistrations,
+                        activeSessions: dash.activeSessions,
+                        onOpenTab: widget.onOpenAdminTab!,
+                      ),
+                      const SizedBox(height: 16),
+                    ],
+
+                    if (dash.role == 'admin' && dash.latestUsers.isNotEmpty) ...[
+                      _LatestUsersCard(
+                        users: dash.latestUsers,
+                        muted: muted,
+                        onManageAll: () => widget.onOpenAdminTab?.call(0),
+                        onOpenAs: _openAsUser,
+                      ),
+                      const SizedBox(height: 16),
+                    ],
 
                     // Next Upcoming Trip (for Requesters)
                     if (dash.nextUpcomingTrip != null) ...[
@@ -452,6 +517,57 @@ class DashboardScreenState extends State<DashboardScreen> {
           onTap: () => widget.onOpenTickets(view: 'all', status: 'all'),
         ),
       ]);
+    } else if (dash.role == 'admin') {
+      items.addAll([
+        _StatItem(
+          label: 'Total Users',
+          value: '${dash.totalUsers}',
+          subtitle: '${dash.unassignedUsers} unassigned',
+          dotColor: EecColors.cyanPrimary,
+          icon: Icons.people_outline,
+          onTap: () => widget.onOpenAdminTab?.call(0),
+        ),
+        _StatItem(
+          label: 'Pending Registrations',
+          value: '${dash.pendingRegistrations}',
+          subtitle: 'Self-registration queue',
+          dotColor: dash.pendingRegistrations > 0 ? EecColors.amber : EecColors.emerald,
+          icon: Icons.how_to_reg_outlined,
+          onTap: () => widget.onOpenAdminTab?.call(1),
+        ),
+        _StatItem(
+          label: 'Active Sessions',
+          value: '${dash.activeSessions}',
+          subtitle: 'Live web sessions',
+          dotColor: EecColors.purple,
+          icon: Icons.devices_outlined,
+          onTap: () => widget.onOpenAdminTab?.call(2),
+        ),
+        _StatItem(
+          label: 'Unassigned Users',
+          value: '${dash.unassignedUsers}',
+          subtitle: 'No primary project',
+          dotColor: EecColors.amber,
+          icon: Icons.person_search_outlined,
+          onTap: () => widget.onOpenAdminTab?.call(0, unassignedUsersOnly: true),
+        ),
+        _StatItem(
+          label: 'Active Projects',
+          value: '${dash.activeProjects}',
+          subtitle: '${dash.totalProjects} total projects',
+          dotColor: EecColors.emerald,
+          icon: Icons.apartment_outlined,
+          onTap: () => widget.onOpenAdminTab?.call(0),
+        ),
+        _StatItem(
+          label: 'Travel Requests',
+          value: '${dash.totalRequests}',
+          subtitle: '${dash.pending} pending · ${dash.approved} approved',
+          dotColor: EecColors.deepTeal,
+          icon: Icons.confirmation_number_outlined,
+          onTap: () => widget.onOpenTickets(view: 'all', status: 'all'),
+        ),
+      ]);
     } else {
       items.addAll([
         _StatItem(
@@ -490,10 +606,8 @@ class DashboardScreenState extends State<DashboardScreen> {
     }
 
     final cols = availableWidth >= 880
-        ? items.length
-        : availableWidth >= 520
-            ? 2
-            : 2;
+        ? (items.length == 6 ? 3 : items.length)
+        : 2;
     const spacing = 12.0;
     final maxContainer = availableWidth > 1080 ? 1080.0 : availableWidth - 32;
     final itemWidth = ((maxContainer - spacing * (cols - 1)) / cols).clamp(140.0, 480.0);
@@ -513,23 +627,17 @@ class DashboardScreenState extends State<DashboardScreen> {
   }
 }
 
-class _WelcomeBanner extends StatelessWidget {
+class _WelcomeHeader extends StatelessWidget {
   final String userName;
-  final String roleLabel;
-  final String title;
   final String subtitle;
-  final int totalRequests;
   final bool canCreate;
   final bool isReception;
   final VoidCallback onCreate;
   final VoidCallback onOpenReceptionQueue;
 
-  const _WelcomeBanner({
+  const _WelcomeHeader({
     required this.userName,
-    required this.roleLabel,
-    required this.title,
     required this.subtitle,
-    required this.totalRequests,
     required this.canCreate,
     required this.isReception,
     required this.onCreate,
@@ -538,110 +646,83 @@ class _WelcomeBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [EecColors.deepTealDark, EecColors.deepTeal, EecColors.cyanPrimary],
-        ),
-      ),
-      child: LayoutBuilder(
-        builder: (context, box) {
-          final rowLayout = box.maxWidth >= 600;
-          final info = Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.16),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      roleLabel.toUpperCase(),
-                      style: const TextStyle(
-                        color: Color(0xFFA5F3FC),
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.8,
-                      ),
-                    ),
-                  ),
-                ],
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final titleColor = isDark ? EecColors.darkText : EecColors.lightText;
+    final subtitleColor = isDark ? EecColors.darkMuted : EecColors.lightMuted;
+
+    return LayoutBuilder(
+      builder: (context, box) {
+        final rowLayout = box.maxWidth >= 560;
+        final heading = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Welcome, $userName',
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.w600,
+                letterSpacing: -0.4,
+                color: titleColor,
               ),
-              const SizedBox(height: 8),
+            ),
+            if (subtitle.trim().isNotEmpty) ...[
+              const SizedBox(height: 4),
               Text(
-                'Welcome back, $userName',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 3),
-              Text(
-                '$title · $subtitle',
+                subtitle,
                 style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.90),
-                  fontSize: 13,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w400,
+                  color: subtitleColor,
                 ),
               ),
             ],
-          );
+          ],
+        );
 
-          final cta = canCreate
-              ? FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: EecColors.deepTealDark,
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  ),
-                  onPressed: onCreate,
-                  icon: const Icon(Icons.add, size: 18),
-                  label: const Text('Raise Ticket'),
+        final cta = canCreate
+            ? ElevatedButton.icon(
+                onPressed: onCreate,
+                icon: const Icon(Icons.add, size: 17),
+                label: const Text('Raise Ticket'),
+              )
+            : isReception
+                ? ElevatedButton.icon(
+                    onPressed: onOpenReceptionQueue,
+                    icon: const Icon(Icons.airplane_ticket_outlined, size: 17),
+                    label: const Text('Open Approved Queue'),
+                  )
+                : null;
+
+        return Container(
+          padding: const EdgeInsets.only(bottom: 14),
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                color: isDark ? EecColors.darkBorder : EecColors.lightBorder,
+              ),
+            ),
+          ),
+          child: rowLayout && cta != null
+              ? Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(child: heading),
+                    const SizedBox(width: 16),
+                    cta,
+                  ],
                 )
-              : isReception
-                  ? FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        foregroundColor: EecColors.deepTealDark,
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                      ),
-                      onPressed: onOpenReceptionQueue,
-                      icon: const Icon(Icons.airplane_ticket_outlined, size: 18),
-                      label: const Text('Open Approved Queue'),
-                    )
-                  : null;
-
-          if (rowLayout && cta != null) {
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Expanded(child: info),
-                const SizedBox(width: 16),
-                cta,
-              ],
-            );
-          }
-
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              info,
-              if (cta != null) ...[
-                const SizedBox(height: 12),
-                cta,
-              ],
-            ],
-          );
-        },
-      ),
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    heading,
+                    if (cta != null) ...[
+                      const SizedBox(height: 12),
+                      cta,
+                    ],
+                  ],
+                ),
+        );
+      },
     );
   }
 }
@@ -677,7 +758,7 @@ class _CompactStatCard extends StatelessWidget {
     return Card(
       child: InkWell(
         onTap: item.onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           child: Row(
@@ -690,8 +771,8 @@ class _CompactStatCard extends StatelessWidget {
                     Row(
                       children: [
                         Container(
-                          width: 7,
-                          height: 7,
+                          width: 6,
+                          height: 6,
                           decoration: BoxDecoration(
                             color: item.dotColor,
                             shape: BoxShape.circle,
@@ -704,8 +785,8 @@ class _CompactStatCard extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w600,
                               letterSpacing: 0.5,
                               color: muted,
                             ),
@@ -717,8 +798,8 @@ class _CompactStatCard extends StatelessWidget {
                     Text(
                       item.value,
                       style: const TextStyle(
-                        fontSize: 26,
-                        fontWeight: FontWeight.w800,
+                        fontSize: 24,
+                        fontWeight: FontWeight.w700,
                         height: 1.1,
                       ),
                     ),
@@ -734,18 +815,18 @@ class _CompactStatCard extends StatelessWidget {
               ),
               const SizedBox(width: 10),
               Container(
-                width: 42,
-                height: 42,
+                width: 38,
+                height: 38,
                 decoration: BoxDecoration(
                   color: isDark
-                      ? EecColors.deepTealDark.withValues(alpha: 0.7)
-                      : const Color(0xFFE6F7F9),
-                  borderRadius: BorderRadius.circular(12),
+                      ? const Color(0xFF1E293B)
+                      : EecColors.lightSurfaceMuted,
+                  borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(
                   item.icon,
-                  size: 20,
-                  color: isDark ? EecColors.cyanBright : EecColors.deepTeal,
+                  size: 18,
+                  color: isDark ? EecColors.darkMuted : EecColors.lightMuted,
                 ),
               ),
             ],
@@ -1095,6 +1176,138 @@ class _TopDestinationsCard extends StatelessWidget {
                     valueColor: const AlwaysStoppedAnimation<Color>(EecColors.cyanPrimary),
                   ),
                 ),
+              ],
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+}
+
+class _AdminQuickToolsCard extends StatelessWidget {
+  final int pendingRegistrations;
+  final int activeSessions;
+  final void Function(int tabIndex, {bool? unassignedUsersOnly}) onOpenTab;
+
+  const _AdminQuickToolsCard({
+    required this.pendingRegistrations,
+    required this.activeSessions,
+    required this.onOpenTab,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return _SectionCard(
+      title: 'Administrator Console',
+      subtitle: 'Manage system users, sign-up approvals, sessions & Open-as',
+      child: Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            ElevatedButton.icon(
+              onPressed: () => onOpenTab(0),
+              icon: const Icon(Icons.people_outline, size: 18),
+              label: const Text('Manage Users'),
+            ),
+            OutlinedButton.icon(
+              onPressed: () => onOpenTab(1),
+              icon: const Icon(Icons.how_to_reg_outlined, size: 18),
+              label: Text(
+                pendingRegistrations > 0
+                    ? 'Registrations ($pendingRegistrations)'
+                    : 'Registrations',
+              ),
+            ),
+            OutlinedButton.icon(
+              onPressed: () => onOpenTab(2),
+              icon: const Icon(Icons.devices_outlined, size: 18),
+              label: Text('Sessions ($activeSessions)'),
+            ),
+            OutlinedButton.icon(
+              onPressed: () => onOpenTab(3),
+              icon: const Icon(Icons.visibility_outlined, size: 18),
+              label: const Text('Open-as Logs'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _LatestUsersCard extends StatelessWidget {
+  final List<AdminUserItem> users;
+  final Color muted;
+  final VoidCallback onManageAll;
+  final ValueChanged<AdminUserItem> onOpenAs;
+
+  const _LatestUsersCard({
+    required this.users,
+    required this.muted,
+    required this.onManageAll,
+    required this.onOpenAs,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return _SectionCard(
+      title: 'Recent Accounts',
+      subtitle: 'Quick access to inspect non-admin users in read-only Open-as view',
+      actionLabel: 'All users →',
+      onAction: onManageAll,
+      child: Column(
+        children: users.map((u) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 17,
+                  backgroundColor: EecColors.deepTeal,
+                  child: Text(
+                    u.initials,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        u.name,
+                        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      Text(
+                        '${u.primaryRoleLabel} · ${u.project?.name ?? 'Unassigned'} · ${u.presenceLabel}',
+                        style: TextStyle(fontSize: 12, color: muted),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+                if (u.canOpenAs) ...[
+                  const SizedBox(width: 8),
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 34),
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      foregroundColor: EecColors.amber,
+                      side: BorderSide(color: EecColors.amber.withValues(alpha: 0.5)),
+                    ),
+                    onPressed: () => onOpenAs(u),
+                    icon: const Icon(Icons.visibility_outlined, size: 15),
+                    label: const Text('Open as', style: TextStyle(fontSize: 12)),
+                  ),
+                ],
               ],
             ),
           );

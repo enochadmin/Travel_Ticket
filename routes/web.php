@@ -159,6 +159,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('projects/{project}/members', [ProjectController::class, 'addMembers'])->name('projects.members.store');
     Route::delete('projects/{project}/members/{user}', [ProjectController::class, 'removeMember'])->name('projects.members.destroy');
 
+    Route::post('travel-requests/cm-guide-seen', [TravelRequestController::class, 'dismissCmCleanupGuide'])
+        ->name('travel-requests.cm-guide-seen')
+        ->middleware('role:commercial-director');
+    Route::post('travel-requests/bulk-destroy', [TravelRequestController::class, 'bulkDestroy'])
+        ->name('travel-requests.bulk-destroy')
+        ->middleware('role:commercial-director');
+    Route::post('travel-requests/{travelRequestId}/restore', [TravelRequestController::class, 'restore'])
+        ->name('travel-requests.restore')
+        ->middleware('role:commercial-director');
+    Route::delete('travel-requests/{travelRequestId}/force-delete', [TravelRequestController::class, 'forceDelete'])
+        ->name('travel-requests.force-delete')
+        ->middleware('role:commercial-director');
+
     Route::resource('travel-requests', TravelRequestController::class);
     Route::patch('travel-requests/{travel_request}/approve', [TravelRequestController::class, 'approve'])->name('travel-requests.approve');
     Route::patch('travel-requests/{travel_request}/reject', [TravelRequestController::class, 'reject'])->name('travel-requests.reject');

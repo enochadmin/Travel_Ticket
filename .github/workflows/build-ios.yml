@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       api_base_url:
-        description: 'Laravel API Base URL (e.g. https://your-cpanel-domain.com/api)'
+        description: 'Laravel API Base URL'
         required: true
-        default: 'https://your-cpanel-domain.com/api'
+        default: 'https://travelticketing.eecproducts.com/api'
       export_method:
         description: 'Apple Export Method (ad-hoc, enterprise, app-store-connect)'
         required: true

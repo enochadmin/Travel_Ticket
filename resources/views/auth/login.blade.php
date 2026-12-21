@@ -255,28 +255,6 @@
                             Request access
                         </a>
                     </p>
-                    @if(file_exists(public_path('downloads/eec-travelpass.apk')) || file_exists(public_path('downloads/eec-travelpass.ipa')) || filled(config('travel.ios_app_url')))
-                        <div class="text-xs text-slate-500 dark:text-slate-400 pt-1 flex flex-wrap items-center justify-center gap-3">
-                            <span>Mobile App:</span>
-                            @if(file_exists(public_path('downloads/eec-travelpass.apk')))
-                                <a href="{{ route('app.download', ['platform' => 'android']) }}"
-                                   class="font-semibold text-[#084c57] dark:text-cyan-300 hover:underline">
-                                    Android (.apk)
-                                </a>
-                            @endif
-                            @if(filled(config('travel.ios_app_url')))
-                                <a href="{{ config('travel.ios_app_url') }}"
-                                   class="font-semibold text-sky-600 dark:text-cyan-300 hover:underline">
-                                    iPhone / iPad (iOS)
-                                </a>
-                            @elseif(file_exists(public_path('downloads/eec-travelpass.ipa')))
-                                <a href="itms-services://?action=download-manifest&url={{ urlencode(route('app.ios-manifest')) }}"
-                                   class="font-semibold text-sky-600 dark:text-cyan-300 hover:underline">
-                                    iPhone / iPad (iOS)
-                                </a>
-                            @endif
-                        </div>
-                    @endif
                 </div>
             </div>
 

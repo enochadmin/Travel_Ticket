@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.0+1
+version: 1.0.0+3
 
 environment:
   sdk: ^3.12.2
@@ -35,6 +35,7 @@ dependencies:
   http: ^1.2.2
   intl: ^0.20.2
   shared_preferences: ^2.3.3
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:
@@ -46,14 +47,15 @@ flutter_launcher_icons:
   android: true
   ios: true
   remove_alpha_ios: true
-  image_path: "assets/images/eec-logo.png"
-  adaptive_icon_background: "#053841"
-  adaptive_icon_foreground: "assets/images/eec-logo.png"
+  image_path: "assets/images/eec-app-icon.png"
+  adaptive_icon_background: "#FFFFFF"
+  adaptive_icon_foreground: "assets/images/eec-app-icon-foreground.png"
+  adaptive_icon_foreground_inset: 0
   web:
     generate: true
-    image_path: "assets/images/eec-logo.png"
-    background_color: "#F4FBFB"
-    theme_color: "#053841"
+    image_path: "assets/images/eec-app-icon.png"
+    background_color: "#FFFFFF"
+    theme_color: "#0F4C5C"
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -67,6 +69,10 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/eec-logo.png
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Variable.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:

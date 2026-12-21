@@ -87,9 +87,9 @@ class EecBrandHeader extends StatelessWidget {
             Text(
               'EEC',
               style: TextStyle(
-                fontSize: 44,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -1.5,
+                fontSize: 40,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -1.2,
                 height: 1.0,
                 color: isDark ? Colors.white : EecColors.deepTeal,
               ),

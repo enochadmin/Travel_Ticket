@@ -374,7 +374,24 @@
                     </svg>
                     <span class="sidebar-text">Travel Requests</span>
                 </a>
-                <div x-data="{ historyOpen: {{ request()->routeIs('travel-requests.*') && request()->query('view') ? 'true' : 'false' }} }"
+                <a href="{{ route('travel-requests.index', ['view' => 'deleted']) }}"
+                    class="sidebar-link flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-sm font-medium {{ request()->routeIs('travel-requests.*') && request()->query('view') === 'deleted' ? 'active' : '' }}">
+                    <span class="flex items-center gap-3">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24"
+                            stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                        <span class="sidebar-text">Deleted requests</span>
+                    </span>
+                    @php $cmDeletedNavCount = \App\Models\TravelRequest::onlyTrashed()->count(); @endphp
+                    @if($cmDeletedNavCount > 0)
+                        <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-white/15 text-white tabular-nums sidebar-text">
+                            {{ $cmDeletedNavCount }}
+                        </span>
+                    @endif
+                </a>
+                <div x-data="{ historyOpen: {{ request()->routeIs('travel-requests.*') && in_array(request()->query('view'), ['personal', 'approved'], true) ? 'true' : 'false' }} }"
                     class="space-y-1">
                     <button @click="historyOpen = !historyOpen"
                         class="w-full sidebar-link flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-white/10 transition">

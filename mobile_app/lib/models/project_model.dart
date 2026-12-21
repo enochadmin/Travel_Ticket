@@ -1,3 +1,5 @@
+import 'user_model.dart';
+
 class ProjectModel {
   final int id;
   final String name;
@@ -6,6 +8,8 @@ class ProjectModel {
   final String? region;
   final String? discipline;
   final String? status;
+  final int? managerId;
+  final UserSummary? manager;
   final bool managerIsCommercialDirector;
 
   const ProjectModel({
@@ -16,10 +20,13 @@ class ProjectModel {
     this.region,
     this.discipline,
     this.status,
+    this.managerId,
+    this.manager,
     this.managerIsCommercialDirector = false,
   });
 
   factory ProjectModel.fromJson(Map<String, dynamic> json) {
+    final managerJson = json['manager'] as Map<String, dynamic>?;
     return ProjectModel(
       id: (json['id'] as num?)?.toInt() ?? 0,
       name: (json['name'] ?? '').toString(),
@@ -28,6 +35,8 @@ class ProjectModel {
       region: json['region']?.toString(),
       discipline: json['discipline']?.toString(),
       status: json['status']?.toString(),
+      managerId: (json['manager_id'] as num?)?.toInt(),
+      manager: managerJson != null ? UserSummary.fromJson(managerJson) : null,
       managerIsCommercialDirector: json['manager_is_commercial_director'] == true,
     );
   }

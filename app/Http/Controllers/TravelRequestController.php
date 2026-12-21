@@ -75,12 +75,16 @@ class TravelRequestController extends Controller
         }
         $query = TravelRequest::with(['user', 'project']);
         $viewType = $request->query('view');
+        $outdatedFilter = trim((string) $request->query('outdated', ''));
+        $isDeletedView = $user->hasRole('commercial-director') && $viewType === 'deleted';
 
-        if ($user->hasRole('commercial-director')) {
+        if ($isDeletedView) {
+            $query = TravelRequest::onlyTrashed()->with(['user', 'project', 'deletedBy']);
+        } elseif ($user->hasRole('commercial-director')) {
             if ($viewType === 'personal') {
                 $query->where('user_id', $user->id);
-            } elseif ($viewType === 'all') {
-                // Total card: every request in the system (no default filter).
+            } elseif ($viewType === 'all' || $outdatedFilter !== '') {
+                // Total / Outdated cleanup view: evaluate all unprocessed queues unless explicitly filtered by status.
             } elseif (($viewType === 'approved' || $viewType === null) && ! $request->filled('status')) {
                 // Default Travel Requests tab and "approved" history: only requests approved by the PM
                 // (i.e. awaiting the Commercial Director's decision). Explicit ?status= filters take precedence.
@@ -156,6 +160,17 @@ class TravelRequestController extends Controller
             $query->whereDate('travel_date', '<=', $dateTo);
         }
 
+        if (! $isDeletedView && $user->hasRole('commercial-director') && $outdatedFilter !== '') {
+            if ($outdatedFilter === 'past_due') {
+                $query->pastTravelDateUnprocessed();
+            } else {
+                $days = is_numeric($outdatedFilter) && (int) $outdatedFilter > 1
+                    ? (int) $outdatedFilter
+                    : 10;
+                $query->outdatedUnprocessed($days);
+            }
+        }
+
         if ($keyword !== '') {
             $query->where(function ($q) use ($keyword) {
                 $q->where('destination', 'like', '%' . $keyword . '%')
@@ -193,10 +208,27 @@ class TravelRequestController extends Controller
             'date_to' => $dateTo,
             'keyword' => $keyword,
             'view' => $viewType,
+            'outdated' => $outdatedFilter,
         ];
 
-        $travelRequests = $query->latest()->paginate(10)->withQueryString();
-        return view('travel_requests.index', compact('travelRequests', 'projects', 'filters'));
+        $deletedCount = $user->hasRole('commercial-director')
+            ? TravelRequest::onlyTrashed()->count()
+            : 0;
+        $showCmCleanupGuide = $user->hasRole('commercial-director')
+            && ! $user->hasSeenCmCleanupGuide();
+
+        $travelRequests = ($isDeletedView ? $query->latest('deleted_at') : $query->latest())
+            ->paginate(10)
+            ->withQueryString();
+
+        return view('travel_requests.index', compact(
+            'travelRequests',
+            'projects',
+            'filters',
+            'isDeletedView',
+            'deletedCount',
+            'showCmCleanupGuide'
+        ));
     }
 
     public function create(Request $request)
@@ -490,14 +522,28 @@ class TravelRequestController extends Controller
 
     public function destroy(TravelRequest $travelRequest)
     {
-        if (Auth::user()->hasRole('reception')) {
+        $user = Auth::user();
+        if ($user->hasRole('reception')) {
             abort(403);
         }
+
+        // Commercial Director may soft-delete any unprocessed request (not yet archived by Reception).
+        if ($user->hasRole('commercial-director')) {
+            if ($travelRequest->archived_at !== null) {
+                abort(403, 'Processed tickets archived by Reception cannot be deleted.');
+            }
+
+            $travelRequest->forceFill(['deleted_by' => $user->id])->saveQuietly();
+            $travelRequest->delete();
+
+            return redirect()->back()->with('success', 'Travel request #' . $travelRequest->id . ' moved to Deleted requests.');
+        }
+
         // Only the user who created the request may delete it.
         if ($travelRequest->user_id != Auth::id()) {
             abort(403, 'You can only delete your own requests.');
         }
-        if (! Auth::user()->can('delete own ticket')) {
+        if (! $user->can('delete own ticket')) {
             abort(403, 'You do not have permission to delete requests.');
         }
 
@@ -507,15 +553,92 @@ class TravelRequestController extends Controller
         // - CD-managed project (no PM): pending_commercial IS the first stage
         $isFirstStage = $travelRequest->status === 'pending_pm'
             || ($travelRequest->status === 'pending_commercial'
-                && (Auth::user()->hasAnyRole(['project-manager', 'head-office-manager']) || $travelRequest->project?->managerIsCommercialDirector()));
+                && ($user->hasAnyRole(['project-manager', 'head-office-manager']) || $travelRequest->project?->managerIsCommercialDirector()));
 
         if (! $isFirstStage) {
             abort(403, 'You can only delete a ticket that is still pending review (before approval).');
         }
 
+        $travelRequest->forceFill(['deleted_by' => $user->id])->saveQuietly();
         $travelRequest->delete();
 
         return redirect()->route('travel-requests.index')->with('success', 'Travel request deleted successfully.');
+    }
+
+    public function bulkDestroy(Request $request)
+    {
+        $user = Auth::user();
+        if (! $user->hasRole('commercial-director')) {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'ticket_ids' => ['required', 'array', 'min:1'],
+            'ticket_ids.*' => ['required', 'integer'],
+        ]);
+
+        $tickets = TravelRequest::whereIn('id', $validated['ticket_ids'])
+            ->whereNull('archived_at')
+            ->get();
+
+        $deletedCount = 0;
+        foreach ($tickets as $ticket) {
+            $ticket->forceFill(['deleted_by' => $user->id])->saveQuietly();
+            $ticket->delete();
+            $deletedCount++;
+        }
+
+        return redirect()->back()->with('success', $deletedCount . ' travel request(s) moved to Deleted requests.');
+    }
+
+    public function restore(int $travelRequestId)
+    {
+        $user = Auth::user();
+        if (! $user->hasRole('commercial-director')) {
+            abort(403);
+        }
+
+        $ticket = TravelRequest::onlyTrashed()->findOrFail($travelRequestId);
+        $ticket->forceFill(['deleted_by' => null])->saveQuietly();
+        $ticket->restore();
+
+        return redirect()->back()->with('success', 'Travel request #' . $ticket->id . ' restored.');
+    }
+
+    public function forceDelete(int $travelRequestId)
+    {
+        $user = Auth::user();
+        if (! $user->hasRole('commercial-director')) {
+            abort(403);
+        }
+
+        $ticket = TravelRequest::onlyTrashed()->findOrFail($travelRequestId);
+        $ticket->forceDelete();
+
+        return redirect()->back()->with('success', 'Travel request #' . $travelRequestId . ' permanently deleted.');
+    }
+
+    public function dismissCmCleanupGuide(Request $request)
+    {
+        $user = Auth::user();
+        if (! $user->hasRole('commercial-director')) {
+            abort(403);
+        }
+
+        if (! $user->hasSeenCmCleanupGuide()) {
+            $user->forceFill(['cm_cleanup_guide_seen_at' => now()])->save();
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json(['ok' => true]);
+        }
+
+        $redirectTo = $request->input('redirect_to');
+        if (is_string($redirectTo) && str_starts_with($redirectTo, url('/'))) {
+            return redirect()->to($redirectTo);
+        }
+
+        return redirect()->back();
     }
 
     public function approve(Request $request, TravelRequest $travelRequest)

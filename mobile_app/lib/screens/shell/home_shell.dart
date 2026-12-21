@@ -2,9 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/app_update_banner.dart';
 import '../../core/widgets/eec_brand_logo.dart';
+import '../../core/widgets/inactivity_guard.dart';
 import '../../models/travel_request_model.dart';
+import '../../models/user_model.dart';
+import '../../services/api_client.dart';
 import '../../services/auth_session.dart';
+import '../admin/admin_workspace_screen.dart';
 import '../dashboard/dashboard_screen.dart';
 import '../notifications/notifications_screen.dart';
 import '../profile/profile_screen.dart';
@@ -23,8 +28,13 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
+  int _adminSubTab = 0;
+  String? _lastUserSignature;
+  bool _exitingImpersonation = false;
+  bool _promptedUpdateDialog = false;
 
   final _dashboardKey = GlobalKey<DashboardScreenState>();
+  final _adminKey = GlobalKey<AdminWorkspaceScreenState>();
   final _ticketsKey = GlobalKey<TicketsListScreenState>();
   final _receptionKey = GlobalKey<ReceptionQueueScreenState>();
 
@@ -32,13 +42,61 @@ class _HomeShellState extends State<HomeShell> {
   String? _pendingTicketStatus;
   bool _pendingReceptionArchived = false;
 
+  @override
+  void initState() {
+    super.initState();
+    widget.session.addListener(_onSessionChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShowUpdateDialog());
+  }
+
+  @override
+  void dispose() {
+    widget.session.removeListener(_onSessionChanged);
+    super.dispose();
+  }
+
+  void _onSessionChanged() {
+    if (!mounted) return;
+    final user = widget.session.user;
+    final sig = '${user?.id}_${user?.impersonating}_${user?.isAdmin}';
+    if (_lastUserSignature != null && _lastUserSignature != sig) {
+      setState(() {
+        _index = 0;
+        _adminSubTab = 0;
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _dashboardKey.currentState?.refresh();
+      });
+    }
+    _lastUserSignature = sig;
+    _maybeShowUpdateDialog();
+  }
+
+  void _maybeShowUpdateDialog() {
+    if (!mounted || _promptedUpdateDialog) return;
+    if (widget.session.shouldPromptUpdate && widget.session.availableUpdate != null) {
+      _promptedUpdateDialog = true;
+      showAppUpdateDialog(
+        context,
+        widget.session,
+        widget.session.availableUpdate!,
+      );
+    }
+  }
+
   void _selectIndex(int i) {
+    final user = widget.session.user;
+    final isAdminMode = user?.isAdmin == true && user?.impersonating != true;
+    final isReception = user?.isReception == true;
+
     setState(() => _index = i);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (i == 0) {
         _dashboardKey.currentState?.refresh();
-      } else if (i == 1) {
-        if (widget.session.user?.isReception == true) {
+      } else if (isAdminMode && i == 1) {
+        _adminKey.currentState?.refreshTab();
+      } else if ((isAdminMode && i == 2) || (!isAdminMode && i == 1)) {
+        if (isReception) {
           _receptionKey.currentState?.refresh();
         } else {
           _ticketsKey.currentState?.refresh();
@@ -47,10 +105,27 @@ class _HomeShellState extends State<HomeShell> {
     });
   }
 
+  void _openAdminTab(int tabIndex, {bool? unassignedUsersOnly}) {
+    setState(() {
+      _adminSubTab = tabIndex;
+      _index = 1;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _adminKey.currentState?.switchTab(
+        tabIndex,
+        unassignedUsersOnly: unassignedUsersOnly,
+      );
+    });
+  }
+
   void _openTickets({String? view, String? status}) {
+    final user = widget.session.user;
+    final isAdminMode = user?.isAdmin == true && user?.impersonating != true;
+    final ticketsIndex = isAdminMode ? 2 : 1;
+
     _pendingTicketView = view;
     _pendingTicketStatus = status;
-    setState(() => _index = 1);
+    setState(() => _index = ticketsIndex);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _ticketsKey.currentState?.applyFilter(view: view, status: status);
     });
@@ -77,7 +152,37 @@ class _HomeShellState extends State<HomeShell> {
     }
   }
 
-  String _pageTitle(bool isReception, dynamic user) {
+  Future<void> _exitImpersonation() async {
+    setState(() => _exitingImpersonation = true);
+    try {
+      final msg = await widget.session.exitImpersonation();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(msg), backgroundColor: EecColors.deepTeal),
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message), backgroundColor: EecColors.rose),
+      );
+    } finally {
+      if (mounted) setState(() => _exitingImpersonation = false);
+    }
+  }
+
+  String _pageTitle(bool isAdminMode, bool isReception, AppUser? user) {
+    if (isAdminMode) {
+      switch (_index) {
+        case 0:
+          return 'Admin Dashboard';
+        case 1:
+          return 'Administration';
+        case 2:
+          return 'Travel Requests & Approvals';
+        case 3:
+          return 'Profile & Settings';
+      }
+    }
     switch (_index) {
       case 0:
         return 'Dashboard';
@@ -94,11 +199,15 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) {
     final user = widget.session.user;
+    _lastUserSignature ??= '${user?.id}_${user?.impersonating}_${user?.isAdmin}';
+
+    final isAdminMode = user?.isAdmin == true && user?.impersonating != true;
     final isReception = user?.isReception == true;
     final unread = widget.session.unreadNotifications;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final width = MediaQuery.of(context).size.width;
     final isWide = width >= 880;
+    final showUpdateBanner = widget.session.shouldPromptUpdate;
 
     final pages = <Widget>[
       DashboardScreen(
@@ -106,7 +215,15 @@ class _HomeShellState extends State<HomeShell> {
         session: widget.session,
         onOpenTickets: _openTickets,
         onOpenReception: _openReception,
+        onOpenAdminTab: isAdminMode ? _openAdminTab : null,
       ),
+      if (isAdminMode)
+        AdminWorkspaceScreen(
+          key: _adminKey,
+          session: widget.session,
+          initialTab: _adminSubTab,
+          onDataMutated: () => _dashboardKey.currentState?.refresh(),
+        ),
       if (isReception)
         ReceptionQueueScreen(
           key: _receptionKey,
@@ -123,16 +240,28 @@ class _HomeShellState extends State<HomeShell> {
       ProfileScreen(session: widget.session),
     ];
 
+    final safeIndex = _index.clamp(0, pages.length - 1);
+    final hasAncestorGuard = InactivityGuard.hasAncestor(context);
+
+    Widget wrapWithInactivity(Widget content) {
+      if (hasAncestorGuard) return content;
+      return InactivityGuard(session: widget.session, child: content);
+    }
+
     if (isWide) {
-      return Scaffold(
-        body: Row(
+      return wrapWithInactivity(
+        Scaffold(
+          body: Row(
           children: [
             _WebSidebar(
               session: widget.session,
-              selectedIndex: _index,
+              selectedIndex: safeIndex,
+              adminSubTab: _adminSubTab,
+              isAdminMode: isAdminMode,
               isReception: isReception,
               unreadCount: unread,
               onSelectIndex: _selectIndex,
+              onOpenAdminTab: _openAdminTab,
               onRaiseTicket: user?.canCreateRequests == true ? _openRaiseTicket : null,
               onOpenArchived: isReception ? () => _openReception(archived: true) : null,
               onOpenApproved: isReception ? () => _openReception(archived: false) : null,
@@ -148,11 +277,22 @@ class _HomeShellState extends State<HomeShell> {
             Expanded(
               child: Column(
                 children: [
+                  if (user?.impersonating == true)
+                    _ImpersonationBanner(
+                      user: user!,
+                      busy: _exitingImpersonation,
+                      onExit: _exitImpersonation,
+                    ),
+                  if (showUpdateBanner)
+                    AppUpdateBanner(
+                      session: widget.session,
+                      info: widget.session.availableUpdate!,
+                    ),
                   _WebTopBar(
-                    title: _pageTitle(isReception, user),
+                    title: _pageTitle(isAdminMode, isReception, user),
                     unreadCount: unread,
                     isDark: isDark,
-                    onRefresh: () => _selectIndex(_index),
+                    onRefresh: () => _selectIndex(safeIndex),
                     onToggleTheme: widget.session.toggleThemeMode,
                     onOpenNotifications: () {
                       Navigator.push(
@@ -165,7 +305,7 @@ class _HomeShellState extends State<HomeShell> {
                   ),
                   Expanded(
                     child: IndexedStack(
-                      index: _index,
+                      index: safeIndex,
                       children: pages,
                     ),
                   ),
@@ -174,21 +314,30 @@ class _HomeShellState extends State<HomeShell> {
             ),
           ],
         ),
-      );
-    }
+      ),
+    );
+  }
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Row(
-          children: [
-            EecEmblemMark(size: 26),
-            SizedBox(width: 10),
-            Text(
-              'EEC Travel',
-              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
+    return wrapWithInactivity(
+      Scaffold(
+        appBar: AppBar(
+          bottom: PreferredSize(
+            preferredSize: const Size.fromHeight(1),
+            child: Container(
+              height: 1,
+              color: isDark ? EecColors.darkBorder : EecColors.lightBorder,
             ),
-          ],
-        ),
+          ),
+          title: const Row(
+            children: [
+              EecEmblemMark(size: 24),
+              SizedBox(width: 10),
+              Text(
+                'EEC Travel',
+                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 17),
+              ),
+            ],
+          ),
         actions: [
           IconButton(
             tooltip: 'Notifications',
@@ -214,12 +363,29 @@ class _HomeShellState extends State<HomeShell> {
           ),
         ],
       ),
-      body: IndexedStack(
-        index: _index,
-        children: pages,
+      body: Column(
+        children: [
+          if (user?.impersonating == true)
+            _ImpersonationBanner(
+              user: user!,
+              busy: _exitingImpersonation,
+              onExit: _exitImpersonation,
+            ),
+          if (showUpdateBanner)
+            AppUpdateBanner(
+              session: widget.session,
+              info: widget.session.availableUpdate!,
+            ),
+          Expanded(
+            child: IndexedStack(
+              index: safeIndex,
+              children: pages,
+            ),
+          ),
+        ],
       ),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
+        selectedIndex: safeIndex,
         onDestinationSelected: _selectIndex,
         destinations: [
           const NavigationDestination(
@@ -227,6 +393,12 @@ class _HomeShellState extends State<HomeShell> {
             selectedIcon: Icon(Icons.dashboard),
             label: 'Dashboard',
           ),
+          if (isAdminMode)
+            const NavigationDestination(
+              icon: Icon(Icons.admin_panel_settings_outlined),
+              selectedIcon: Icon(Icons.admin_panel_settings),
+              label: 'Admin',
+            ),
           if (isReception)
             const NavigationDestination(
               icon: Icon(Icons.airplane_ticket_outlined),
@@ -243,6 +415,85 @@ class _HomeShellState extends State<HomeShell> {
             icon: Icon(Icons.person_outline),
             selectedIcon: Icon(Icons.person),
             label: 'Profile',
+          ),
+        ],
+      ),
+    ),
+  );
+  }
+}
+
+class _ImpersonationBanner extends StatelessWidget {
+  final AppUser user;
+  final bool busy;
+  final VoidCallback onExit;
+
+  const _ImpersonationBanner({
+    required this.user,
+    required this.busy,
+    required this.onExit,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      decoration: const BoxDecoration(
+        color: Color(0xFF78350F),
+        border: Border(bottom: BorderSide(color: Color(0xFFF59E0B))),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.visibility_outlined, size: 18, color: Color(0xFFFDE68A)),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Viewing as ${user.name} (${user.primaryRoleLabel}) · Read-Only',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                if (user.impersonator != null)
+                  Text(
+                    'Signed in originally as ${user.impersonator!.name}. Editing is disabled.',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Color(0xFFFDE68A),
+                      fontSize: 11,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          FilledButton.tonalIcon(
+            style: FilledButton.styleFrom(
+              backgroundColor: Colors.white,
+              foregroundColor: const Color(0xFF78350F),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            onPressed: busy ? null : onExit,
+            icon: busy
+                ? const SizedBox(
+                    width: 14,
+                    height: 14,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.exit_to_app, size: 15),
+            label: const Text(
+              'Exit Open as',
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+            ),
           ),
         ],
       ),
@@ -326,9 +577,12 @@ class _WebTopBar extends StatelessWidget {
 class _WebSidebar extends StatelessWidget {
   final AuthSession session;
   final int selectedIndex;
+  final int adminSubTab;
+  final bool isAdminMode;
   final bool isReception;
   final int unreadCount;
   final ValueChanged<int> onSelectIndex;
+  final void Function(int tabIndex, {bool? unassignedUsersOnly}) onOpenAdminTab;
   final VoidCallback? onRaiseTicket;
   final VoidCallback? onOpenApproved;
   final VoidCallback? onOpenArchived;
@@ -337,9 +591,12 @@ class _WebSidebar extends StatelessWidget {
   const _WebSidebar({
     required this.session,
     required this.selectedIndex,
+    required this.adminSubTab,
+    required this.isAdminMode,
     required this.isReception,
     required this.unreadCount,
     required this.onSelectIndex,
+    required this.onOpenAdminTab,
     this.onRaiseTicket,
     this.onOpenApproved,
     this.onOpenArchived,
@@ -349,14 +606,15 @@ class _WebSidebar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final user = session.user;
+    final ticketsIdx = isAdminMode ? 2 : 1;
+    final profileIdx = isAdminMode ? 3 : 2;
 
     return Container(
       width: 248,
       decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [EecColors.deepTealDark, EecColors.deepTeal, EecColors.deepTealLight],
+        color: Color(0xFF0E2930),
+        border: Border(
+          right: BorderSide(color: Color(0xFF1A3C45)),
         ),
       ),
       child: Column(
@@ -398,6 +656,56 @@ class _WebSidebar extends StatelessWidget {
                   active: selectedIndex == 0,
                   onTap: () => onSelectIndex(0),
                 ),
+                if (isAdminMode) ...[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+                    child: Text(
+                      'ADMINISTRATION',
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.55),
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.0,
+                      ),
+                    ),
+                  ),
+                  _SidebarNavTile(
+                    icon: Icons.people_outline,
+                    label: 'Users Management',
+                    active: selectedIndex == 1 && adminSubTab == 0,
+                    onTap: () => onOpenAdminTab(0),
+                  ),
+                  _SidebarNavTile(
+                    icon: Icons.how_to_reg_outlined,
+                    label: 'Registrations',
+                    active: selectedIndex == 1 && adminSubTab == 1,
+                    onTap: () => onOpenAdminTab(1),
+                  ),
+                  _SidebarNavTile(
+                    icon: Icons.devices_outlined,
+                    label: 'Active Sessions',
+                    active: selectedIndex == 1 && adminSubTab == 2,
+                    onTap: () => onOpenAdminTab(2),
+                  ),
+                  _SidebarNavTile(
+                    icon: Icons.visibility_outlined,
+                    label: 'Open-as Logs',
+                    active: selectedIndex == 1 && adminSubTab == 3,
+                    onTap: () => onOpenAdminTab(3),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+                    child: Text(
+                      'OPERATIONS',
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.55),
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.0,
+                      ),
+                    ),
+                  ),
+                ],
                 if (isReception) ...[
                   _SidebarNavTile(
                     icon: Icons.event_available_outlined,
@@ -427,8 +735,8 @@ class _WebSidebar extends StatelessWidget {
                   _SidebarNavTile(
                     icon: Icons.confirmation_number_outlined,
                     label: user?.isApprover == true ? 'Travel Requests' : 'Travel History',
-                    active: selectedIndex == 1,
-                    onTap: () => onSelectIndex(1),
+                    active: selectedIndex == ticketsIdx,
+                    onTap: () => onSelectIndex(ticketsIdx),
                   ),
                   if (onRaiseTicket != null)
                     _SidebarNavTile(
@@ -446,9 +754,9 @@ class _WebSidebar extends StatelessWidget {
                 ),
                 _SidebarNavTile(
                   icon: Icons.person_outline,
-                  label: 'Profile & Server',
-                  active: selectedIndex == 2,
-                  onTap: () => onSelectIndex(2),
+                  label: 'Profile',
+                  active: selectedIndex == profileIdx,
+                  onTap: () => onSelectIndex(profileIdx),
                 ),
               ],
             ),

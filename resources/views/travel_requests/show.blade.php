@@ -232,17 +232,25 @@
                 </button>
             @endif
 
-            @if($travelRequest->user_id === Auth::id() && Auth::user()->can('delete own ticket') && ($travelRequest->status === 'pending_pm' || ($travelRequest->status === 'pending_commercial' && (Auth::user()->hasAnyRole(['project-manager', 'head-office-manager']) || $travelRequest->project?->managerIsCommercialDirector()))))
+            @php
+                $canRequesterDelete = $travelRequest->user_id === Auth::id()
+                    && Auth::user()->can('delete own ticket')
+                    && ($travelRequest->status === 'pending_pm'
+                        || ($travelRequest->status === 'pending_commercial'
+                            && (Auth::user()->hasAnyRole(['project-manager', 'head-office-manager']) || $travelRequest->project?->managerIsCommercialDirector())));
+                $canCmSoftDelete = Auth::user()->hasRole('commercial-director') && $travelRequest->archived_at === null;
+            @endphp
+            @if($canRequesterDelete || $canCmSoftDelete)
                 <form action="{{ route('travel-requests.destroy', $travelRequest) }}" method="POST"
                     data-prevent-double-submit data-submitting-text="Deleting..."
                     data-confirm-form
-                    data-confirm-title="Delete travel request"
-                    data-confirm-message="Are you sure you want to delete this travel request? This cannot be undone."
-                    data-confirm-label="Delete">
+                    data-confirm-title="{{ $canCmSoftDelete ? 'Move request to Deleted requests' : 'Delete travel request' }}"
+                    data-confirm-message="{{ $canCmSoftDelete ? 'Soft-delete this unprocessed request? You can restore it anytime from the Deleted requests tab.' : 'Are you sure you want to delete this travel request? This cannot be undone.' }}"
+                    data-confirm-label="{{ $canCmSoftDelete ? 'Move to Deleted' : 'Delete' }}">
                     @csrf @method('DELETE')
                     <button type="submit"
                         class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-sm font-semibold transition">
-                        Delete Request
+                        {{ $canCmSoftDelete ? 'Delete Request' : 'Delete Request' }}
                     </button>
                 </form>
             @endif

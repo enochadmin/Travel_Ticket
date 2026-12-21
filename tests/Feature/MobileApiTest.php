@@ -3,11 +3,14 @@
 namespace Tests\Feature;
 
 use App\Models\City;
+use App\Models\ImpersonationLog;
 use App\Models\Project;
 use App\Models\TravelRequest;
 use App\Models\User;
+use App\Models\UserRegistration;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
@@ -54,11 +57,13 @@ class MobileApiTest extends TestCase
             $table->string('phone')->nullable();
             $table->string('avatar_path')->nullable();
             $table->timestamp('last_activity_at')->nullable();
+            $table->timestamp('mobile_last_activity_at')->nullable();
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
             $table->boolean('must_change_password')->default(false);
             $table->timestamp('booking_category_guide_seen_at')->nullable();
+            $table->timestamp('cm_cleanup_guide_seen_at')->nullable();
             $table->unsignedBigInteger('project_id')->nullable();
             $table->rememberToken();
             $table->timestamps();
@@ -103,6 +108,8 @@ class MobileApiTest extends TestCase
             $table->timestamp('hod_approved_at')->nullable();
             $table->timestamp('archived_at')->nullable();
             $table->unsignedBigInteger('archived_by')->nullable();
+            $table->unsignedBigInteger('deleted_by')->nullable();
+            $table->softDeletes();
             $table->text('remarks')->nullable();
             $table->text('rejection_reason')->nullable();
             $table->timestamps();
@@ -149,6 +156,40 @@ class MobileApiTest extends TestCase
             $table->unsignedBigInteger('permission_id');
             $table->unsignedBigInteger('role_id');
             $table->primary(['permission_id', 'role_id']);
+        });
+
+        Schema::create('user_registrations', function (Blueprint $table) {
+            $table->id();
+            $table->string('name');
+            $table->string('email');
+            $table->string('project_name');
+            $table->unsignedBigInteger('project_id')->nullable();
+            $table->string('role');
+            $table->string('password')->nullable();
+            $table->string('status')->default('pending');
+            $table->unsignedBigInteger('user_id')->nullable();
+            $table->unsignedBigInteger('approved_by')->nullable();
+            $table->timestamp('approved_at')->nullable();
+            $table->timestamps();
+        });
+
+        Schema::create('sessions', function (Blueprint $table) {
+            $table->string('id')->primary();
+            $table->unsignedBigInteger('user_id')->nullable();
+            $table->string('ip_address', 45)->nullable();
+            $table->text('user_agent')->nullable();
+            $table->longText('payload');
+            $table->integer('last_activity');
+        });
+
+        Schema::create('impersonation_logs', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('admin_id')->nullable();
+            $table->unsignedBigInteger('target_id')->nullable();
+            $table->string('action');
+            $table->string('ip_address', 45)->nullable();
+            $table->string('user_agent', 500)->nullable();
+            $table->timestamps();
         });
     }
 
@@ -364,5 +405,354 @@ class MobileApiTest extends TestCase
         ])->assertOk()
             ->assertJsonPath('data.status', 'rejected')
             ->assertJsonPath('data.rejection_reason', 'Duplicate request');
+    }
+
+    public function test_non_admin_cannot_access_admin_api_endpoints(): void
+    {
+        $requester = $this->createUserWithRole('user');
+        $otherUser = $this->createUserWithRole('user');
+        $token = $this->loginToken($requester);
+
+        $this->withToken($token)->getJson('/api/admin/users/meta')->assertForbidden();
+        $this->withToken($token)->getJson('/api/admin/users')->assertForbidden();
+        $this->withToken($token)->postJson('/api/admin/users', [])->assertForbidden();
+        $this->withToken($token)->getJson('/api/admin/registrations')->assertForbidden();
+        $this->withToken($token)->getJson('/api/admin/sessions')->assertForbidden();
+        $this->withToken($token)->getJson('/api/admin/impersonation/logs')->assertForbidden();
+        $this->withToken($token)->postJson("/api/admin/impersonation/{$otherUser->id}/start")->assertForbidden();
+    }
+
+    public function test_admin_user_crud_and_project_manager_uniqueness_guard(): void
+    {
+        $admin = $this->createUserWithRole('admin');
+        $project = Project::create(['name' => 'Gibe Hydro', 'status' => 'active']);
+        $adminToken = $this->loginToken($admin);
+
+        $this->withToken($adminToken)->getJson('/api/admin/users/meta')
+            ->assertOk()
+            ->assertJsonStructure(['roles', 'projects']);
+
+        $pmResponse = $this->withToken($adminToken)->postJson('/api/admin/users', [
+            'name' => 'PM One',
+            'email' => 'pm.one@eec.test',
+            'role' => 'project-manager',
+            'project_id' => $project->id,
+        ]);
+
+        $pmResponse->assertCreated()
+            ->assertJsonPath('data.roles.0', 'project-manager')
+            ->assertJsonPath('data.must_change_password', true)
+            ->assertJsonPath('data.project_id', $project->id);
+
+        $pmId = $pmResponse->json('data.id');
+        $this->assertSame($pmId, Project::find($project->id)->manager_id);
+
+        $this->withToken($adminToken)->postJson('/api/admin/users', [
+            'name' => 'PM Two',
+            'email' => 'pm.two@eec.test',
+            'role' => 'project-manager',
+            'project_id' => $project->id,
+        ])->assertStatus(422)->assertJsonValidationErrors(['project_id']);
+
+        $staffResponse = $this->withToken($adminToken)->postJson('/api/admin/users', [
+            'name' => 'Staff Member',
+            'email' => 'staff.member@eec.test',
+            'role' => 'user',
+            'password' => 'StrongPass123',
+        ]);
+
+        $staffResponse->assertCreated()
+            ->assertJsonPath('data.must_change_password', false);
+
+        $staffId = $staffResponse->json('data.id');
+
+        $this->withToken($adminToken)->getJson('/api/admin/users?search=Staff')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $staffId);
+
+        $this->withToken($adminToken)->getJson('/api/admin/users?unassigned=1')
+            ->assertOk()
+            ->assertJsonFragment(['id' => $staffId]);
+
+        $this->withToken($adminToken)->getJson("/api/admin/users/{$staffId}")
+            ->assertOk()
+            ->assertJsonPath('data.email', 'staff.member@eec.test');
+
+        $this->withToken($adminToken)->patchJson("/api/admin/users/{$staffId}", [
+            'name' => 'Staff Updated',
+            'email' => 'staff.updated@eec.test',
+            'role' => 'reception',
+            'project_id' => $project->id,
+            'status' => 'inactive',
+        ])->assertOk()
+            ->assertJsonPath('data.name', 'Staff Updated')
+            ->assertJsonPath('data.roles.0', 'reception')
+            ->assertJsonPath('data.status', 'inactive');
+
+        $this->withToken($adminToken)->deleteJson("/api/admin/users/{$admin->id}")
+            ->assertStatus(422);
+
+        $this->withToken($adminToken)->deleteJson("/api/admin/users/{$staffId}")
+            ->assertOk();
+
+        $this->assertDatabaseMissing('users', ['id' => $staffId]);
+    }
+
+    public function test_admin_can_approve_approve_with_project_and_reject_registrations(): void
+    {
+        $admin = $this->createUserWithRole('admin');
+        $adminToken = $this->loginToken($admin);
+        $project = Project::create(['name' => 'Dire Dawa Depot', 'status' => 'active']);
+
+        $regApprove = UserRegistration::create([
+            'name' => 'Selam Tesfaye',
+            'email' => 'selam@eec.test',
+            'project_name' => $project->name,
+            'project_id' => $project->id,
+            'role' => 'user',
+            'password' => 'ChosenPass99!',
+            'status' => 'pending',
+        ]);
+
+        $regCustomProject = UserRegistration::create([
+            'name' => 'Dawit Bekele',
+            'email' => 'dawit@eec.test',
+            'project_name' => 'Hawassa Bridge Expansion',
+            'project_id' => null,
+            'role' => 'project-manager',
+            'status' => 'pending',
+        ]);
+
+        $regReject = UserRegistration::create([
+            'name' => 'Reject Candidate',
+            'email' => 'reject@eec.test',
+            'project_name' => 'Unknown',
+            'role' => 'user',
+            'status' => 'pending',
+        ]);
+
+        $this->withToken($adminToken)->getJson('/api/admin/registrations')
+            ->assertOk()
+            ->assertJsonPath('counts.pending', 3)
+            ->assertJsonCount(3, 'data');
+
+        $this->withToken($adminToken)->postJson("/api/admin/registrations/{$regApprove->id}/approve")
+            ->assertOk()
+            ->assertJsonPath('data.status', 'approved')
+            ->assertJsonPath('user.email', 'selam@eec.test');
+
+        $this->postJson('/api/login', [
+            'email' => 'selam@eec.test',
+            'password' => 'ChosenPass99!',
+        ])->assertOk()->assertJsonPath('user.email', 'selam@eec.test');
+
+        $this->withToken($adminToken)->postJson("/api/admin/registrations/{$regCustomProject->id}/approve-with-project")
+            ->assertOk()
+            ->assertJsonPath('data.status', 'approved')
+            ->assertJsonPath('data.project.name', 'Hawassa Bridge Expansion');
+
+        $createdProject = Project::where('name', 'Hawassa Bridge Expansion')->first();
+        $this->assertNotNull($createdProject);
+        $this->assertNotNull($createdProject->manager_id);
+
+        $this->withToken($adminToken)->postJson("/api/admin/registrations/{$regReject->id}/reject")
+            ->assertOk()
+            ->assertJsonPath('data.status', 'rejected');
+
+        $this->withToken($adminToken)->postJson("/api/admin/registrations/{$regReject->id}/approve")
+            ->assertStatus(422);
+    }
+
+    public function test_admin_can_list_and_terminate_sessions(): void
+    {
+        config(['session.driver' => 'database', 'session.lifetime' => 120]);
+
+        $admin = $this->createUserWithRole('admin');
+        $staff = $this->createUserWithRole('user');
+        $adminToken = $this->loginToken($admin);
+
+        DB::table('sessions')->insert([
+            [
+                'id' => 'sess-active-1',
+                'user_id' => $staff->id,
+                'ip_address' => '10.0.0.15',
+                'user_agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/126.0.0.0 Safari/537.36',
+                'payload' => base64_encode(serialize([])),
+                'last_activity' => now()->subMinute()->getTimestamp(),
+            ],
+            [
+                'id' => 'sess-idle-2',
+                'user_id' => null,
+                'ip_address' => '10.0.0.22',
+                'user_agent' => 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Safari/604.1',
+                'payload' => base64_encode(serialize(['login_web_59ba36addc2b2f9401580f014c7f58ea4e30989d' => $admin->id])),
+                'last_activity' => now()->subMinutes(15)->getTimestamp(),
+            ],
+            [
+                'id' => 'sess-expired-3',
+                'user_id' => $staff->id,
+                'ip_address' => '10.0.0.99',
+                'user_agent' => 'Mozilla/5.0 (Linux) Firefox/120.0',
+                'payload' => base64_encode(serialize([])),
+                'last_activity' => now()->subMinutes(180)->getTimestamp(),
+            ],
+        ]);
+
+        $this->withToken($adminToken)->getJson('/api/admin/sessions')
+            ->assertOk()
+            ->assertJsonPath('uses_database', true)
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.id', 'sess-active-1')
+            ->assertJsonPath('data.0.status', 'Active')
+            ->assertJsonPath('data.0.browser', 'Chrome on Windows')
+            ->assertJsonPath('data.0.user.id', $staff->id)
+            ->assertJsonPath('data.1.id', 'sess-idle-2')
+            ->assertJsonPath('data.1.status', 'Idle')
+            ->assertJsonPath('data.1.user.id', $admin->id);
+
+        $this->withToken($adminToken)->deleteJson('/api/admin/sessions/sess-active-1')
+            ->assertOk()
+            ->assertJsonPath('terminated_count', 1);
+
+        $this->withToken($adminToken)->postJson('/api/admin/sessions/bulk-destroy', [
+            'session_ids' => ['sess-idle-2'],
+        ])->assertOk()->assertJsonPath('terminated_count', 1);
+
+        $this->withToken($adminToken)->getJson('/api/admin/sessions')
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
+    }
+
+    public function test_admin_open_as_impersonation_is_read_only_and_auditable(): void
+    {
+        $admin = $this->createUserWithRole('admin');
+        $otherAdmin = $this->createUserWithRole('admin');
+        $project = Project::create(['name' => 'Modjo Hub', 'status' => 'active']);
+        $requester = $this->createUserWithRole('user', $project);
+        $inactive = User::factory()->create(['status' => 'inactive', 'project_id' => $project->id]);
+        $inactive->assignRole('user');
+
+        TravelRequest::create([
+            'user_id' => $requester->id,
+            'project_id' => $project->id,
+            'origin' => 'Addis Ababa',
+            'destination' => 'Bahir Dar',
+            'passenger_count' => 1,
+            'flight_type' => 'national',
+            'travel_date' => now()->addDays(5)->toDateString(),
+            'purpose' => 'Site visit',
+            'status' => 'pending_pm',
+        ]);
+
+        $adminToken = $this->loginToken($admin);
+
+        $this->withToken($adminToken)->postJson("/api/admin/impersonation/{$admin->id}/start")->assertForbidden();
+        $this->withToken($adminToken)->postJson("/api/admin/impersonation/{$otherAdmin->id}/start")->assertForbidden();
+        $this->withToken($adminToken)->postJson("/api/admin/impersonation/{$inactive->id}/start")->assertForbidden();
+
+        $startResponse = $this->withToken($adminToken)->postJson("/api/admin/impersonation/{$requester->id}/start");
+        $startResponse->assertOk()
+            ->assertJsonPath('user.id', $requester->id)
+            ->assertJsonPath('user.impersonating', true)
+            ->assertJsonPath('user.impersonator.id', $admin->id);
+
+        $impToken = $startResponse->json('token');
+
+        $this->withToken($impToken)->getJson('/api/me')
+            ->assertOk()
+            ->assertJsonPath('user.id', $requester->id)
+            ->assertJsonPath('user.impersonating', true)
+            ->assertJsonPath('user.impersonator.email', $admin->email);
+
+        $this->withToken($impToken)->getJson('/api/dashboard')
+            ->assertOk()
+            ->assertJsonPath('data.role', 'user');
+
+        $this->withToken($impToken)->getJson('/api/travel-requests')
+            ->assertOk()
+            ->assertJsonPath('data.0.can_edit', false)
+            ->assertJsonPath('data.0.can_delete', false);
+
+        $this->withToken($impToken)->postJson('/api/travel-requests', [
+            'project_id' => $project->id,
+            'destination' => 'Dubai',
+            'flight_type' => 'international',
+            'travel_date' => now()->addDays(7)->toDateString(),
+            'purpose' => 'Blocked write test',
+        ])->assertForbidden();
+
+        $this->withToken($impToken)->getJson('/api/admin/users')->assertForbidden();
+
+        $exitResponse = $this->withToken($impToken)->postJson('/api/admin/impersonation/exit');
+        $exitResponse->assertOk()
+            ->assertJsonPath('user.id', $admin->id)
+            ->assertJsonPath('user.impersonating', false);
+
+        $restoredAdminToken = $exitResponse->json('token');
+
+        $this->withToken($restoredAdminToken)->getJson('/api/admin/impersonation/logs')
+            ->assertOk()
+            ->assertJsonCount(2, 'data');
+
+        $this->withToken($restoredAdminToken)->getJson('/api/dashboard')
+            ->assertOk()
+            ->assertJsonPath('data.role', 'admin')
+            ->assertJsonStructure(['data' => ['pending_registrations', 'active_sessions', 'latest_users']]);
+
+        $this->assertSame(2, ImpersonationLog::count());
+    }
+
+    public function test_app_version_endpoint_returns_configured_metadata(): void
+    {
+        config([
+            'travel.mobile_app.android_version' => '1.1.0',
+            'travel.mobile_app.android_build' => 5,
+            'travel.mobile_app.ios_version' => '1.0.4',
+            'travel.mobile_app.ios_build' => 4,
+            'travel.mobile_app.force_update' => true,
+            'travel.mobile_app.release_notes' => 'Added Admin workspace.',
+        ]);
+
+        $this->getJson('/api/app-version?platform=android')
+            ->assertOk()
+            ->assertJsonPath('platform', 'android')
+            ->assertJsonPath('version', '1.1.0')
+            ->assertJsonPath('build', 5)
+            ->assertJsonPath('force_update', true)
+            ->assertJsonPath('release_notes', 'Added Admin workspace.')
+            ->assertJsonStructure([
+                'download_url',
+                'android' => ['version', 'build', 'available', 'download_url'],
+                'ios' => ['version', 'build', 'available', 'download_url'],
+            ]);
+
+        $this->getJson('/api/app-version?platform=ios')
+            ->assertOk()
+            ->assertJsonPath('platform', 'ios')
+            ->assertJsonPath('version', '1.0.4')
+            ->assertJsonPath('build', 4)
+            ->assertJsonPath('inactivity_timeout_seconds', 120);
+    }
+
+    public function test_mobile_token_expires_after_two_minutes_of_inactivity(): void
+    {
+        $requester = $this->createUserWithRole('user');
+        $loginResponse = $this->postJson('/api/login', [
+            'email' => $requester->email,
+            'password' => 'password',
+        ])->assertOk()->assertJsonPath('inactivity_timeout_seconds', 120);
+
+        $token = $loginResponse->json('token');
+
+        // Active request within 2 minutes succeeds and refreshes sliding timer.
+        $this->travel(1)->minutes();
+        $this->withToken($token)->getJson('/api/dashboard')->assertOk();
+
+        // After 3 minutes without activity, token is rejected with 401 inactivity timeout.
+        $this->travel(3)->minutes();
+        $this->withToken($token)->getJson('/api/dashboard')
+            ->assertStatus(401)
+            ->assertJsonPath('reason', 'inactivity_timeout');
     }
 }

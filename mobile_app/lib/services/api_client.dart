@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
+import '../models/admin_models.dart';
 import '../models/dashboard_model.dart';
 import '../models/notification_model.dart';
 import '../models/project_model.dart';
@@ -30,12 +31,14 @@ class LoginResult {
   final AppUser user;
   final String? cachedPhone;
   final int unreadNotificationsCount;
+  final int? inactivityTimeoutSeconds;
 
   const LoginResult({
     required this.token,
     required this.user,
     this.cachedPhone,
     required this.unreadNotificationsCount,
+    this.inactivityTimeoutSeconds,
   });
 }
 
@@ -68,11 +71,13 @@ class NotificationsResult {
 class ApiClient {
   final String Function() baseUrlProvider;
   final String? Function() tokenProvider;
+  final void Function(String? reason, String message)? onUnauthorized;
   final http.Client _http;
 
   ApiClient({
     required this.baseUrlProvider,
     required this.tokenProvider,
+    this.onUnauthorized,
     http.Client? httpClient,
   }) : _http = httpClient ?? http.Client();
 
@@ -122,25 +127,25 @@ class ApiClient {
     try {
       switch (method) {
         case 'GET':
-          response = await _http.get(uri, headers: headers).timeout(const Duration(seconds: 20));
+          response = await _http.get(uri, headers: headers).timeout(const Duration(seconds: 30));
           break;
         case 'POST':
-          response = await _http.post(uri, headers: headers, body: encodedBody).timeout(const Duration(seconds: 20));
+          response = await _http.post(uri, headers: headers, body: encodedBody).timeout(const Duration(seconds: 30));
           break;
         case 'PATCH':
-          response = await _http.patch(uri, headers: headers, body: encodedBody).timeout(const Duration(seconds: 20));
+          response = await _http.patch(uri, headers: headers, body: encodedBody).timeout(const Duration(seconds: 30));
           break;
         case 'PUT':
-          response = await _http.put(uri, headers: headers, body: encodedBody).timeout(const Duration(seconds: 20));
+          response = await _http.put(uri, headers: headers, body: encodedBody).timeout(const Duration(seconds: 30));
           break;
         case 'DELETE':
-          response = await _http.delete(uri, headers: headers).timeout(const Duration(seconds: 20));
+          response = await _http.delete(uri, headers: headers).timeout(const Duration(seconds: 30));
           break;
         default:
           throw ApiException('Unsupported HTTP method: $method');
       }
     } on SocketException {
-      throw const ApiException('Cannot reach the server. Check your network or Server URL.');
+      throw const ApiException('Cannot reach the server. Check your internet connection and try again.');
     } on TimeoutException {
       throw const ApiException('Request timed out. Please try again.');
     } catch (e) {
@@ -182,6 +187,11 @@ class ApiClient {
       message = 'Request failed (${response.statusCode}).';
     }
 
+    if (response.statusCode == 401 && authenticated && !path.endsWith('/logout')) {
+      final reason = decoded['reason']?.toString();
+      onUnauthorized?.call(reason, message);
+    }
+
     throw ApiException(
       message,
       statusCode: response.statusCode,
@@ -202,15 +212,17 @@ class ApiClient {
       user: AppUser.fromJson(res['user'] as Map<String, dynamic>? ?? {}),
       cachedPhone: res['cached_phone']?.toString(),
       unreadNotificationsCount: (res['unread_notifications_count'] as num?)?.toInt() ?? 0,
+      inactivityTimeoutSeconds: (res['inactivity_timeout_seconds'] as num?)?.toInt(),
     );
   }
 
-  Future<({AppUser user, String? cachedPhone, int unreadCount})> me() async {
+  Future<({AppUser user, String? cachedPhone, int unreadCount, int? inactivityTimeoutSeconds})> me() async {
     final res = await _request('GET', '/me');
     return (
       user: AppUser.fromJson(res['user'] as Map<String, dynamic>? ?? {}),
       cachedPhone: res['cached_phone']?.toString(),
       unreadCount: (res['unread_notifications_count'] as num?)?.toInt() ?? 0,
+      inactivityTimeoutSeconds: (res['inactivity_timeout_seconds'] as num?)?.toInt(),
     );
   }
 
@@ -381,5 +393,166 @@ class ApiClient {
 
   Future<void> markAllNotificationsRead() async {
     await _request('POST', '/notifications/mark-all-read');
+  }
+
+  Future<AppUpdateInfo> fetchAppVersion({String? platform}) async {
+    final res = await _request(
+      'GET',
+      '/app-version',
+      authenticated: false,
+      query: platform != null ? {'platform': platform} : null,
+    );
+    return AppUpdateInfo.fromJson(res);
+  }
+
+  Future<AdminMetaModel> fetchAdminUsersMeta() async {
+    final res = await _request('GET', '/admin/users/meta');
+    return AdminMetaModel.fromJson(res);
+  }
+
+  Future<AdminUsersResult> fetchAdminUsers({
+    String? search,
+    bool unassigned = false,
+    String? role,
+    String? status,
+  }) async {
+    final res = await _request(
+      'GET',
+      '/admin/users',
+      query: {
+        'search': search,
+        'unassigned': unassigned ? '1' : null,
+        'role': role,
+        'status': status,
+      },
+    );
+    final list = res['data'] as List<dynamic>? ?? const [];
+    final metaJson = res['meta'] as Map<String, dynamic>? ?? {};
+    final users = list.whereType<Map<String, dynamic>>().map(AdminUserItem.fromJson).toList();
+    return AdminUsersResult(
+      users: users,
+      meta: AdminMetaModel.fromJson(metaJson),
+      total: (metaJson['total'] as num?)?.toInt() ?? users.length,
+    );
+  }
+
+  Future<AdminUserItem> fetchAdminUser(int id) async {
+    final res = await _request('GET', '/admin/users/$id');
+    return AdminUserItem.fromJson(res['data'] as Map<String, dynamic>? ?? {});
+  }
+
+  Future<AdminUserItem> createAdminUser(Map<String, dynamic> payload) async {
+    final res = await _request('POST', '/admin/users', body: payload);
+    return AdminUserItem.fromJson(res['data'] as Map<String, dynamic>? ?? {});
+  }
+
+  Future<AdminUserItem> updateAdminUser(int id, Map<String, dynamic> payload) async {
+    final res = await _request('PATCH', '/admin/users/$id', body: payload);
+    return AdminUserItem.fromJson(res['data'] as Map<String, dynamic>? ?? {});
+  }
+
+  Future<void> deleteAdminUser(int id) async {
+    await _request('DELETE', '/admin/users/$id');
+  }
+
+  Future<RegistrationsResult> fetchAdminRegistrations({
+    String status = 'pending',
+    String? search,
+  }) async {
+    final res = await _request(
+      'GET',
+      '/admin/registrations',
+      query: {
+        'status': status,
+        'search': search,
+      },
+    );
+    final list = res['data'] as List<dynamic>? ?? const [];
+    final countsJson = res['counts'] as Map<String, dynamic>? ?? {};
+    return RegistrationsResult(
+      registrations: list
+          .whereType<Map<String, dynamic>>()
+          .map(UserRegistrationItem.fromJson)
+          .toList(),
+      counts: RegistrationCounts.fromJson(countsJson),
+    );
+  }
+
+  Future<UserRegistrationItem> approveRegistration(int id) async {
+    final res = await _request('POST', '/admin/registrations/$id/approve');
+    return UserRegistrationItem.fromJson(res['data'] as Map<String, dynamic>? ?? {});
+  }
+
+  Future<UserRegistrationItem> approveRegistrationWithProject(
+    int id, {
+    String? projectName,
+  }) async {
+    final res = await _request(
+      'POST',
+      '/admin/registrations/$id/approve-with-project',
+      body: projectName != null && projectName.trim().isNotEmpty
+          ? {'project_name': projectName.trim()}
+          : null,
+    );
+    return UserRegistrationItem.fromJson(res['data'] as Map<String, dynamic>? ?? {});
+  }
+
+  Future<UserRegistrationItem> rejectRegistration(int id) async {
+    final res = await _request('POST', '/admin/registrations/$id/reject');
+    return UserRegistrationItem.fromJson(res['data'] as Map<String, dynamic>? ?? {});
+  }
+
+  Future<SessionsResult> fetchAdminSessions() async {
+    final res = await _request('GET', '/admin/sessions');
+    final list = res['data'] as List<dynamic>? ?? const [];
+    final sessions = list.whereType<Map<String, dynamic>>().map(SessionItem.fromJson).toList();
+    return SessionsResult(
+      sessions: sessions,
+      usesDatabase: res['uses_database'] == true,
+      sessionDriver: (res['session_driver'] ?? 'file').toString(),
+      sessionLifetime: (res['session_lifetime'] as num?)?.toInt() ?? 120,
+      total: (res['total'] as num?)?.toInt() ?? sessions.length,
+    );
+  }
+
+  Future<int> terminateSession(String sessionId) async {
+    final res = await _request('DELETE', '/admin/sessions/$sessionId');
+    return (res['terminated_count'] as num?)?.toInt() ?? 1;
+  }
+
+  Future<int> bulkTerminateSessions(List<String> sessionIds) async {
+    final res = await _request(
+      'POST',
+      '/admin/sessions/bulk-destroy',
+      body: {'session_ids': sessionIds},
+    );
+    return (res['terminated_count'] as num?)?.toInt() ?? sessionIds.length;
+  }
+
+  Future<({String token, AppUser user, String message})> startImpersonation(int userId) async {
+    final res = await _request('POST', '/admin/impersonation/$userId/start');
+    return (
+      token: (res['token'] ?? '').toString(),
+      user: AppUser.fromJson(res['user'] as Map<String, dynamic>? ?? {}),
+      message: (res['message'] ?? 'Opened user view.').toString(),
+    );
+  }
+
+  Future<({String token, AppUser user, String message})> exitImpersonation() async {
+    final res = await _request('POST', '/admin/impersonation/exit');
+    return (
+      token: (res['token'] ?? '').toString(),
+      user: AppUser.fromJson(res['user'] as Map<String, dynamic>? ?? {}),
+      message: (res['message'] ?? 'Returned to administrator view.').toString(),
+    );
+  }
+
+  Future<List<ImpersonationLogItem>> fetchImpersonationLogs() async {
+    final res = await _request('GET', '/admin/impersonation/logs');
+    final list = res['data'] as List<dynamic>? ?? const [];
+    return list
+        .whereType<Map<String, dynamic>>()
+        .map(ImpersonationLogItem.fromJson)
+        .toList();
   }
 }
