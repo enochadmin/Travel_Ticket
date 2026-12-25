@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kIsWeb;
 
 class ApiConfig {
-  static const String appVersion = String.fromEnvironment('APP_VERSION', defaultValue: '1.0.0');
-  static const int appBuildNumber = int.fromEnvironment('APP_BUILD_NUMBER', defaultValue: 3);
+  static const String appVersion = String.fromEnvironment('APP_VERSION', defaultValue: '1.1.0');
+  static const int appBuildNumber = int.fromEnvironment('APP_BUILD_NUMBER', defaultValue: 4);
   static const int defaultInactivitySeconds = int.fromEnvironment(
     'INACTIVITY_TIMEOUT_SECONDS',
     defaultValue: 120,
