@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
 import 'core/theme/app_theme.dart';
-import 'core/widgets/eec_brand_logo.dart';
 import 'core/widgets/inactivity_guard.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/shell/home_shell.dart';
+import 'screens/splash/eec_splash_screen.dart';
 import 'services/auth_session.dart';
 
 void main() {
@@ -14,8 +14,13 @@ void main() {
 
 class EecTravelApp extends StatefulWidget {
   final AuthSession? session;
+  final bool showSplash;
 
-  const EecTravelApp({super.key, this.session});
+  const EecTravelApp({
+    super.key,
+    this.session,
+    this.showSplash = true,
+  });
 
   @override
   State<EecTravelApp> createState() => _EecTravelAppState();
@@ -24,13 +29,38 @@ class EecTravelApp extends StatefulWidget {
 class _EecTravelAppState extends State<EecTravelApp> {
   late final AuthSession _session = widget.session ?? AuthSession();
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
+  late bool _splashDone = !widget.showSplash;
+  bool _wasAuthenticated = false;
 
   @override
   void initState() {
     super.initState();
+    _wasAuthenticated = _session.isAuthenticated;
+    _session.addListener(_onSessionChange);
     if (!_session.isInitialized) {
       _session.initialize();
     }
+  }
+
+  @override
+  void dispose() {
+    _session.removeListener(_onSessionChange);
+    super.dispose();
+  }
+
+  void _onSessionChange() {
+    final isAuth = _session.isAuthenticated;
+    if (_wasAuthenticated && !isAuth) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _navigatorKey.currentState?.popUntil((route) => route.isFirst);
+      });
+    }
+    _wasAuthenticated = isAuth;
+  }
+
+  void _onSplashComplete() {
+    if (!mounted || _splashDone) return;
+    setState(() => _splashDone = true);
   }
 
   @override
@@ -38,6 +68,23 @@ class _EecTravelAppState extends State<EecTravelApp> {
     return ListenableBuilder(
       listenable: _session,
       builder: (context, _) {
+        final ready = _session.isInitialized && _splashDone;
+
+        final Widget home = !ready
+            ? EecSplashScreen(
+                key: const ValueKey('splash'),
+                onComplete: _onSplashComplete,
+              )
+            : _session.isAuthenticated
+                ? HomeShell(
+                    key: const ValueKey('home'),
+                    session: _session,
+                  )
+                : LoginScreen(
+                    key: const ValueKey('login'),
+                    session: _session,
+                  );
+
         return MaterialApp(
           navigatorKey: _navigatorKey,
           title: 'EEC TravelPass',
@@ -47,7 +94,7 @@ class _EecTravelAppState extends State<EecTravelApp> {
           themeMode: _session.themeMode,
           builder: (context, child) {
             final content = child ?? const SizedBox.shrink();
-            if (!_session.isAuthenticated) {
+            if (!ready || !_session.isAuthenticated) {
               return content;
             }
             return InactivityGuard(
@@ -56,33 +103,14 @@ class _EecTravelAppState extends State<EecTravelApp> {
               child: content,
             );
           },
-          home: !_session.isInitialized
-              ? const _SplashView()
-              : _session.isAuthenticated
-                  ? HomeShell(session: _session)
-                  : LoginScreen(session: _session),
+          home: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 320),
+            switchInCurve: Curves.easeOut,
+            switchOutCurve: Curves.easeIn,
+            child: home,
+          ),
         );
       },
-    );
-  }
-}
-
-class _SplashView extends StatelessWidget {
-  const _SplashView();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Scaffold(
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            EecBrandHeader(),
-            SizedBox(height: 24),
-            CircularProgressIndicator(),
-          ],
-        ),
-      ),
     );
   }
 }

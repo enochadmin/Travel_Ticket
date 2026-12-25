@@ -14,12 +14,16 @@ class TicketsListScreen extends StatefulWidget {
   final AuthSession session;
   final String? initialStatusFilter;
   final String? initialView;
+  final VoidCallback? onDataChanged;
+  final bool syncPendingCommercialBadge;
 
   const TicketsListScreen({
     super.key,
     required this.session,
     this.initialStatusFilter,
     this.initialView,
+    this.onDataChanged,
+    this.syncPendingCommercialBadge = false,
   });
 
   @override
@@ -85,6 +89,13 @@ class TicketsListScreenState extends State<TicketsListScreen> {
         keyword: _searchController.text.trim(),
       );
       if (!mounted) return;
+      if (widget.syncPendingCommercialBadge &&
+          _selectedFlightType == 'all' &&
+          _selectedBookingCategory == null &&
+          _searchController.text.trim().isEmpty &&
+          _selectedStatus == 'pending_commercial') {
+        widget.session.updatePendingCommercialCount(list.length);
+      }
       setState(() {
         _tickets = list;
         _loading = false;
@@ -113,6 +124,7 @@ class TicketsListScreenState extends State<TicketsListScreen> {
     );
     if (created != null && mounted) {
       refresh();
+      widget.onDataChanged?.call();
     }
   }
 
@@ -129,6 +141,7 @@ class TicketsListScreenState extends State<TicketsListScreen> {
     );
     if (changed == true && mounted) {
       refresh();
+      widget.onDataChanged?.call();
     }
   }
 
@@ -144,6 +157,7 @@ class TicketsListScreenState extends State<TicketsListScreen> {
         ),
       );
       refresh();
+      widget.onDataChanged?.call();
     } on ApiException catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -173,6 +187,7 @@ class TicketsListScreenState extends State<TicketsListScreen> {
         ),
       );
       refresh();
+      widget.onDataChanged?.call();
     } on ApiException catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

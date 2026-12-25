@@ -1,12 +1,15 @@
 import 'dart:convert';
 
+import 'package:eec_travel_app/core/theme/app_theme.dart';
 import 'package:eec_travel_app/core/widgets/status_badge.dart';
 import 'package:eec_travel_app/main.dart';
 import 'package:eec_travel_app/models/admin_models.dart';
 import 'package:eec_travel_app/models/travel_request_model.dart';
 import 'package:eec_travel_app/models/user_model.dart';
 import 'package:eec_travel_app/screens/auth/login_screen.dart';
+import 'package:eec_travel_app/screens/profile/profile_screen.dart';
 import 'package:eec_travel_app/screens/shell/home_shell.dart';
+import 'package:eec_travel_app/screens/splash/eec_splash_screen.dart';
 import 'package:eec_travel_app/services/auth_session.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -225,6 +228,12 @@ void main() {
 
     expect(find.text('EEC'), findsOneWidget);
     expect(find.text('Sign in to TravelPass'), findsOneWidget);
+    expect(find.textContaining('Requesters, PMs'), findsNothing);
+
+    final emailField = tester.widget<TextField>(find.byType(TextField).first);
+    final passwordField = tester.widget<TextField>(find.byType(TextField).last);
+    expect(emailField.textAlign, TextAlign.center);
+    expect(passwordField.textAlign, TextAlign.center);
 
     await tester.tap(find.widgetWithText(ElevatedButton, 'Sign In'));
     await tester.pump();
@@ -551,7 +560,7 @@ void main() {
     await session.initialize();
     await session.signIn('user@eec.et', 'password');
 
-    await tester.pumpWidget(EecTravelApp(session: session));
+    await tester.pumpWidget(EecTravelApp(session: session, showSplash: false));
     await tester.pumpAndSettle();
 
     expect(session.isAuthenticated, isTrue);
@@ -563,6 +572,238 @@ void main() {
 
     expect(session.isAuthenticated, isFalse);
     expect(find.text('Sign in to TravelPass'), findsOneWidget);
-    expect(find.textContaining('inactivity'), findsOneWidget);
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.text('Signed Out'), findsOneWidget);
+    expect(
+      find.text('You have been signed out, please sign in again.'),
+      findsWidgets,
+    );
+    await tester.tap(find.widgetWithText(ElevatedButton, 'OK'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+  });
+
+  testWidgets('Commercial Director sees Pending count badge, Report tab, and compact mobile KPI cards',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final client = MockClient((request) async {
+      final path = request.url.path;
+      if (path.endsWith('/login') || path.endsWith('/me')) {
+        return http.Response(
+          jsonEncode({
+            'token': 'cm-token',
+            'user': {
+              'id': 2,
+              'name': 'CM Director',
+              'email': 'cm@eec.et',
+              'roles': ['commercial-director'],
+              'permissions': [],
+            },
+            'unread_notifications_count': 0,
+          }),
+          200,
+        );
+      }
+      if (path.endsWith('/dashboard')) {
+        return http.Response(
+          jsonEncode({
+            'data': {
+              'role': 'commercial-director',
+              'title': 'Commercial Director',
+              'subtitle': 'Review PM-approved requests',
+              'total_requests': 10,
+              'approved': 5,
+              'rejected': 1,
+              'pending': 4,
+              'pending_commercial': 3,
+              'queue': [],
+              'recent_requests': [],
+              'top_destinations': [],
+              'unread_notifications': 0,
+            },
+          }),
+          200,
+        );
+      }
+      if (path.endsWith('/reports/projects')) {
+        return http.Response(
+          jsonEncode({
+            'period': 'all',
+            'total_requests': 10,
+            'total_projects': 2,
+            'top_project': {
+              'project_id': 1,
+              'project_name': 'EEC Tower',
+              'project_code': 'EEC-01',
+              'request_count': 7,
+              'approved_count': 4,
+              'pending_count': 2,
+              'rejected_count': 1,
+              'share_percent': 70.0,
+            },
+            'data': [
+              {
+                'project_id': 1,
+                'project_name': 'EEC Tower',
+                'project_code': 'EEC-01',
+                'request_count': 7,
+                'approved_count': 4,
+                'pending_count': 2,
+                'rejected_count': 1,
+                'share_percent': 70.0,
+              },
+              {
+                'project_id': 2,
+                'project_name': 'Adama Highway',
+                'project_code': 'ADH-02',
+                'request_count': 3,
+                'approved_count': 1,
+                'pending_count': 2,
+                'rejected_count': 0,
+                'share_percent': 30.0,
+              },
+            ],
+          }),
+          200,
+        );
+      }
+      return http.Response(jsonEncode({'data': []}), 200);
+    });
+
+    SharedPreferences.setMockInitialValues({});
+    final session = AuthSession(httpClient: client);
+    await session.initialize();
+    await session.signIn('cm@eec.et', 'password');
+
+    await tester.pumpWidget(MaterialApp(home: HomeShell(session: session)));
+    await tester.pumpAndSettle();
+
+    // KPI titles are rendered cleanly on narrow 360px phone
+    expect(find.text('AWAITING CM'), findsOneWidget);
+    expect(find.text('APPROVED'), findsOneWidget);
+    expect(find.text('REJECTED'), findsOneWidget);
+    expect(find.text('ALL REQUESTS'), findsOneWidget);
+
+    // Bottom navigation shows Pending with live badge count 3 and Report button
+    expect(find.text('Pending'), findsOneWidget);
+    expect(find.text('3'), findsWidgets);
+    expect(find.text('Report'), findsOneWidget);
+
+    // Tap Report tab and confirm mini project report renders
+    await tester.tap(find.text('Report'));
+    await tester.pumpAndSettle();
+    expect(find.text('TOP REQUESTING PROJECT'), findsOneWidget);
+    expect(find.text('EEC Tower'), findsWidgets);
+    expect(find.text('Adama Highway'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('EecSplashScreen animates EEC logo and plain TravelPass text in light and dark modes',
+      (tester) async {
+    var completed = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        darkTheme: AppTheme.dark,
+        themeMode: ThemeMode.light,
+        home: EecSplashScreen(onComplete: () => completed = true),
+      ),
+    );
+
+    // Early frame: splash is active and has not completed yet.
+    expect(completed, isFalse);
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('EEC'), findsOneWidget);
+    expect(find.text('Ethiopian Engineering Corporation'), findsOneWidget);
+    expect(find.text('TRAVELPASS'), findsOneWidget);
+
+    // Finish the 2500ms animation and confirm completion callback fires.
+    await tester.pump(const Duration(milliseconds: 2000));
+    expect(completed, isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('EecTravelApp defaults to light mode and transitions after splash completes',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final session = AuthSession();
+    await session.initialize();
+
+    await tester.pumpWidget(EecTravelApp(session: session));
+    final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    expect(app.themeMode, ThemeMode.light);
+    expect(find.byType(EecSplashScreen), findsOneWidget);
+
+    // Advance past splash (2500ms) and cross-fade (320ms).
+    await tester.pump(const Duration(milliseconds: 2600));
+    await tester.pumpAndSettle();
+    expect(find.byType(EecSplashScreen), findsNothing);
+    expect(find.text('Sign in to TravelPass'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('ProfileScreen Change Password validates and submits to API', (tester) async {
+    var submitted = false;
+    final client = MockClient((request) async {
+      final path = request.url.path;
+      if (path.endsWith('/login') || path.endsWith('/me')) {
+        return http.Response(
+          jsonEncode({
+            'token': 'u-token',
+            'user': {
+              'id': 5,
+              'name': 'Abebe Bikila',
+              'email': 'abebe@eec.et',
+              'roles': ['user'],
+              'permissions': [],
+            },
+            'unread_notifications_count': 0,
+          }),
+          200,
+        );
+      }
+      if (path.endsWith('/change-password')) {
+        final body = jsonDecode(request.body) as Map<String, dynamic>;
+        expect(body['current_password'], 'old-secret');
+        expect(body['password'], 'new-secret-123');
+        expect(body['password_confirmation'], 'new-secret-123');
+        submitted = true;
+        return http.Response(
+          jsonEncode({'message': 'Password updated successfully.'}),
+          200,
+        );
+      }
+      return http.Response(jsonEncode({'data': []}), 200);
+    });
+
+    SharedPreferences.setMockInitialValues({});
+    final session = AuthSession(httpClient: client);
+    await session.initialize();
+    await session.signIn('abebe@eec.et', 'password');
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: ProfileScreen(session: session)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Change Password'), findsOneWidget);
+    await tester.tap(find.text('Change Password'));
+    await tester.pumpAndSettle();
+
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'old-secret');
+    await tester.enterText(fields.at(1), 'new-secret-123');
+    await tester.enterText(fields.at(2), 'new-secret-123');
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Update Password'));
+    await tester.pumpAndSettle();
+
+    expect(submitted, isTrue);
+    expect(find.text('Password updated successfully.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

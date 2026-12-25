@@ -56,6 +56,9 @@ class DashboardScreenState extends State<DashboardScreen> {
       final data = await widget.session.api.fetchDashboard();
       if (!mounted) return;
       widget.session.updateUnreadCount(data.unreadNotifications);
+      if (data.role == 'commercial-director') {
+        widget.session.updatePendingCommercialCount(data.pendingCommercial);
+      }
       setState(() {
         _dashboard = data;
         _loading = false;
@@ -608,21 +611,36 @@ class DashboardScreenState extends State<DashboardScreen> {
     final cols = availableWidth >= 880
         ? (items.length == 6 ? 3 : items.length)
         : 2;
-    const spacing = 12.0;
-    final maxContainer = availableWidth > 1080 ? 1080.0 : availableWidth - 32;
-    final itemWidth = ((maxContainer - spacing * (cols - 1)) / cols).clamp(140.0, 480.0);
+    const spacing = 10.0;
 
-    return Wrap(
-      spacing: spacing,
-      runSpacing: spacing,
-      children: items
-          .map(
-            (item) => SizedBox(
-              width: itemWidth,
-              child: _CompactStatCard(item: item),
-            ),
-          )
-          .toList(),
+    final rows = <Widget>[];
+    for (var i = 0; i < items.length; i += cols) {
+      final chunk = items.sublist(i, (i + cols).clamp(0, items.length));
+      rows.add(
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var j = 0; j < cols; j++) ...[
+                if (j > 0) const SizedBox(width: spacing),
+                Expanded(
+                  child: j < chunk.length
+                      ? _CompactStatCard(item: chunk[j])
+                      : const SizedBox.shrink(),
+                ),
+              ],
+            ],
+          ),
+        ),
+      );
+      if (i + cols < items.length) {
+        rows.add(const SizedBox(height: spacing));
+      }
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: rows,
     );
   }
 }
@@ -745,6 +763,17 @@ class _StatItem {
   });
 }
 
+Color _readableKpiAccent(Color base, bool isDark) {
+  if (!isDark) return base;
+  if (base == EecColors.deepTeal) return EecColors.cyanBright;
+  if (base == EecColors.cyanPrimary) return const Color(0xFF38BDF8);
+  if (base == EecColors.purple) return const Color(0xFFA78BFA);
+  if (base == EecColors.emerald) return const Color(0xFF34D399);
+  if (base == EecColors.amber) return const Color(0xFFFBBF24);
+  if (base == EecColors.rose) return const Color(0xFFFB7185);
+  return base;
+}
+
 class _CompactStatCard extends StatelessWidget {
   final _StatItem item;
 
@@ -754,82 +783,84 @@ class _CompactStatCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final muted = isDark ? EecColors.darkMuted : EecColors.lightMuted;
+    final accent = _readableKpiAccent(item.dotColor, isDark);
 
-    return Card(
-      child: InkWell(
-        onTap: item.onTap,
+    return Container(
+      decoration: BoxDecoration(
+        color: isDark ? EecColors.darkSurface : EecColors.lightSurface,
         borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
+        border: Border.all(
+          color: isDark ? const Color(0xFF263241) : const Color(0xFFDCE4EC),
+          width: 1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: (isDark ? Colors.black : const Color(0xFF0F172A))
+                .withValues(alpha: isDark ? 0.28 : 0.06),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(12),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: item.onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              mainAxisSize: MainAxisSize.max,
+              children: [
+                Text(
+                  item.label.toUpperCase(),
+                  maxLines: 2,
+                  softWrap: true,
+                  style: TextStyle(
+                    fontSize: 10.2,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.35,
+                    height: 1.25,
+                    color: accent,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Row(
-                      children: [
-                        Container(
-                          width: 6,
-                          height: 6,
-                          decoration: BoxDecoration(
-                            color: item.dotColor,
-                            shape: BoxShape.circle,
-                          ),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        item.value,
+                        style: TextStyle(
+                          fontSize: 23,
+                          fontWeight: FontWeight.w800,
+                          height: 1.05,
+                          color: isDark ? EecColors.darkText : EecColors.lightText,
                         ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            item.label.toUpperCase(),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: 0.5,
-                              color: muted,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      item.value,
-                      style: const TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.w700,
-                        height: 1.1,
                       ),
                     ),
-                    const SizedBox(height: 3),
+                    const SizedBox(height: 4),
                     Text(
                       item.subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 11.5, color: muted),
+                      maxLines: 2,
+                      softWrap: true,
+                      style: TextStyle(
+                        fontSize: 10.8,
+                        height: 1.25,
+                        color: muted,
+                      ),
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(width: 10),
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? const Color(0xFF1E293B)
-                      : EecColors.lightSurfaceMuted,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(
-                  item.icon,
-                  size: 18,
-                  color: isDark ? EecColors.darkMuted : EecColors.lightMuted,
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

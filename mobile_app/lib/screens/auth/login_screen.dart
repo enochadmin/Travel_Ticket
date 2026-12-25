@@ -1,10 +1,8 @@
-import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_update_banner.dart';
 import '../../core/widgets/eec_brand_logo.dart';
-import '../../core/widgets/server_url_dialog.dart';
 import '../../services/api_client.dart';
 import '../../services/auth_session.dart';
 
@@ -24,13 +22,56 @@ class _LoginScreenState extends State<LoginScreen> {
 
   bool _obscurePassword = true;
   bool _submitting = false;
+  bool _inactivityDialogOpen = false;
   String? _errorMessage;
 
   @override
+  void initState() {
+    super.initState();
+    widget.session.addListener(_onSessionChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShowInactivityPopup());
+  }
+
+  @override
   void dispose() {
+    widget.session.removeListener(_onSessionChanged);
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
+  }
+
+  void _onSessionChanged() {
+    if (!mounted) return;
+    _maybeShowInactivityPopup();
+  }
+
+  Future<void> _maybeShowInactivityPopup() async {
+    if (!mounted || _inactivityDialogOpen || !widget.session.showInactivityPopup) {
+      return;
+    }
+    _inactivityDialogOpen = true;
+    widget.session.acknowledgeInactivityPopup();
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        title: const Row(
+          children: [
+            Icon(Icons.schedule_rounded, color: EecColors.amber, size: 22),
+            SizedBox(width: 10),
+            Expanded(child: Text('Signed Out')),
+          ],
+        ),
+        content: const Text(AuthSession.inactivitySignedOutMessage),
+        actions: [
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+    _inactivityDialogOpen = false;
   }
 
   Future<void> _submit() async {
@@ -61,8 +102,6 @@ class _LoginScreenState extends State<LoginScreen> {
       }
     }
   }
-
-  Future<void> _openServerSettings() => showServerUrlDialog(context, widget.session);
 
   @override
   Widget build(BuildContext context) {
@@ -97,16 +136,8 @@ class _LoginScreenState extends State<LoginScreen> {
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   child: Row(
-                    mainAxisAlignment: kDebugMode
-                        ? MainAxisAlignment.spaceBetween
-                        : MainAxisAlignment.end,
+                    mainAxisAlignment: MainAxisAlignment.end,
                     children: [
-                      if (kDebugMode)
-                        TextButton.icon(
-                          onPressed: _openServerSettings,
-                          icon: const Icon(Icons.dns_outlined, size: 18),
-                          label: const Text('Server URL'),
-                        ),
                       IconButton(
                         tooltip: isDark ? 'Switch to light mode' : 'Switch to dark mode',
                         onPressed: widget.session.toggleThemeMode,
@@ -138,19 +169,12 @@ class _LoginScreenState extends State<LoginScreen> {
                                     children: [
                                       Text(
                                         'Sign in to TravelPass',
+                                        textAlign: TextAlign.center,
                                         style: Theme.of(context).textTheme.titleLarge?.copyWith(
                                               fontWeight: FontWeight.w600,
                                             ),
                                       ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        'Requesters, PMs, Commercial Directors & Reception',
-                                        style: TextStyle(
-                                          fontSize: 12.5,
-                                          color: isDark ? EecColors.darkMuted : EecColors.lightMuted,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 18),
+                                      const SizedBox(height: 20),
                                       if (widget.session.sessionNotice != null) ...[
                                         Container(
                                           padding: const EdgeInsets.all(12),
@@ -223,11 +247,15 @@ class _LoginScreenState extends State<LoginScreen> {
                                         controller: _emailController,
                                         keyboardType: TextInputType.emailAddress,
                                         textInputAction: TextInputAction.next,
+                                        textAlign: TextAlign.center,
                                         autofillHints: const [AutofillHints.email],
                                         decoration: const InputDecoration(
                                           labelText: 'Work Email',
                                           hintText: 'name@eeigconstruction.com',
+                                          floatingLabelAlignment:
+                                              FloatingLabelAlignment.center,
                                           prefixIcon: Icon(Icons.email_outlined),
+                                          suffixIcon: SizedBox(width: 48),
                                         ),
                                         validator: (value) {
                                           final text = value?.trim() ?? '';
@@ -241,9 +269,12 @@ class _LoginScreenState extends State<LoginScreen> {
                                         controller: _passwordController,
                                         obscureText: _obscurePassword,
                                         textInputAction: TextInputAction.done,
+                                        textAlign: TextAlign.center,
                                         onFieldSubmitted: (_) => _submitting ? null : _submit(),
                                         decoration: InputDecoration(
                                           labelText: 'Password',
+                                          floatingLabelAlignment:
+                                              FloatingLabelAlignment.center,
                                           prefixIcon: const Icon(Icons.lock_outline),
                                           suffixIcon: IconButton(
                                             tooltip: _obscurePassword ? 'Show password' : 'Hide password',

@@ -15,77 +15,233 @@
 
     @php
         $statusMap = [
-            'pending_pm' => ['label' => 'Pending PM', 'dot' => 'bg-amber-400', 'color' => 'bg-amber-50 text-amber-800 border-amber-200/80 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800'],
-            'pending_commercial' => ['label' => 'Pending Commercial Director', 'dot' => 'bg-purple-500', 'color' => 'bg-purple-50 text-purple-800 border-purple-200/80 dark:bg-purple-950/50 dark:text-purple-300 dark:border-purple-800'],
-            // legacy status kept for backward compatibility
-            'pending_hod' => ['label' => 'Pending Commercial Director', 'dot' => 'bg-purple-500', 'color' => 'bg-purple-50 text-purple-800 border-purple-200/80 dark:bg-purple-950/50 dark:text-purple-300 dark:border-purple-800'],
-            'pending_ceo' => ['label' => 'Pending CEO', 'dot' => 'bg-cyan-500', 'color' => 'bg-cyan-50 text-[#084c57] border-cyan-200/80 dark:bg-cyan-950/50 dark:text-cyan-300 dark:border-cyan-800'],
-            'approved' => ['label' => 'Approved', 'dot' => 'bg-emerald-500', 'color' => 'bg-emerald-50 text-emerald-800 border-emerald-200/80 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800'],
-            'rejected' => ['label' => 'Rejected', 'dot' => 'bg-rose-500', 'color' => 'bg-rose-50 text-rose-800 border-rose-200/80 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800'],
+            'pending_pm' => ['label' => 'Pending PM', 'class' => 'trs-status-pending'],
+            'pending_commercial' => ['label' => 'Pending CM', 'class' => 'trs-status-pending'],
+            'pending_hod' => ['label' => 'Pending CM', 'class' => 'trs-status-pending'],
+            'pending_ceo' => ['label' => 'Pending CEO', 'class' => 'trs-status-pending'],
+            'approved' => ['label' => 'Approved', 'class' => 'trs-status-approved'],
+            'rejected' => ['label' => 'Rejected', 'class' => 'trs-status-rejected'],
         ];
-        $s = $statusMap[$travelRequest->status] ?? ['label' => $travelRequest->status, 'dot' => 'bg-gray-400', 'color' => 'bg-gray-100 text-gray-700 border-gray-200'];
+        $s = $statusMap[$travelRequest->status] ?? ['label' => ucfirst(str_replace('_', ' ', $travelRequest->status)), 'class' => 'trs-status-neutral'];
         $pmProjectIds = Auth::user()->hasAnyRole(['project-manager', 'head-office-manager'])
             ? Auth::user()->approverProjectIds()
             : collect();
         $isHeadOfficeManager = Auth::user()->hasRole('head-office-manager');
+        $isDelegated = $travelRequest->is_on_behalf || $travelRequest->isOnBehalfCategory();
+        $isIntl = ($travelRequest->flight_type ?? 'national') === 'international';
+        $requester = $travelRequest->user;
     @endphp
+
+    <style>
+        .trs-back {
+            display: inline-flex; align-items: center; gap: 6px;
+            font-size: 13px; font-weight: 600; color: #475569;
+            text-decoration: none; margin-bottom: 12px; transition: color 0.15s;
+        }
+        .trs-back:hover { color: #084c57; }
+        html.dark .trs-back { color: #94a3b8; }
+        html.dark .trs-back:hover { color: #f1f5f9; }
+
+        .trs-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+            overflow: hidden;
+        }
+        html.dark .trs-card {
+            background: #0f172a;
+            border-color: #1e293b;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+        }
+
+        .trs-hero {
+            padding: 20px 24px;
+            background: #ffffff;
+            border-bottom: 1px solid #eef2f6;
+        }
+        html.dark .trs-hero {
+            background: #0f172a;
+            border-bottom-color: #1e293b;
+        }
+
+        .trs-hero-top {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .trs-hero-title-group {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+        }
+        .trs-request-title {
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            color: #0f172a;
+            margin: 0;
+            line-height: 1.2;
+        }
+        html.dark .trs-request-title { color: #f8fafc; }
+
+        .trs-badge-group {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+        .trs-chip {
+            display: inline-flex; align-items: center; gap: 5px;
+            padding: 4px 10px; border-radius: 7px;
+            font-size: 11.5px; font-weight: 600; white-space: nowrap;
+            border: 1px solid #dbe4ec; background: #f8fafc; color: #334155;
+        }
+        html.dark .trs-chip {
+            background: #1e293b; border-color: #334155; color: #cbd5e1;
+        }
+        .trs-chip-intl { background: #eef2ff; border-color: #c7d2fe; color: #3730a3; }
+        html.dark .trs-chip-intl { background: rgba(67, 56, 202, 0.2); border-color: rgba(129, 140, 248, 0.35); color: #a5b4fc; }
+        .trs-chip-delegated { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+        html.dark .trs-chip-delegated { background: rgba(180, 83, 9, 0.2); border-color: rgba(217, 119, 6, 0.35); color: #fcd34d; }
+
+        .trs-status {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 5px 12px; border-radius: 999px;
+            font-size: 12px; font-weight: 600; white-space: nowrap;
+            border: 1px solid transparent;
+        }
+        .trs-status-dot { width: 6px; height: 6px; border-radius: 999px; flex-shrink: 0; }
+        .trs-status-pending { background: #fef9c3; color: #854d0e; border-color: #fde047; }
+        .trs-status-pending .trs-status-dot { background: #ca8a04; }
+        .trs-status-approved { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
+        .trs-status-approved .trs-status-dot { background: #16a34a; }
+        .trs-status-rejected { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
+        .trs-status-rejected .trs-status-dot { background: #dc2626; }
+        .trs-status-neutral { background: #f1f5f9; color: #475569; border-color: #e2e8f0; }
+        .trs-status-neutral .trs-status-dot { background: #64748b; }
+        html.dark .trs-status-pending { background: rgba(161, 98, 7, 0.22); color: #fde047; border-color: rgba(202, 138, 4, 0.35); }
+        html.dark .trs-status-approved { background: rgba(22, 101, 52, 0.24); color: #86efac; border-color: rgba(22, 163, 74, 0.35); }
+        html.dark .trs-status-rejected { background: rgba(153, 27, 27, 0.24); color: #fca5a5; border-color: rgba(220, 38, 38, 0.35); }
+
+        .trs-requester-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-top: 16px;
+            padding: 12px 14px;
+            border-radius: 10px;
+            background: #f8fafc;
+            border: 1px solid #e9eff5;
+        }
+        html.dark .trs-requester-bar {
+            background: #131e2e;
+            border-color: #1e293b;
+        }
+        .trs-requester-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+        }
+        .trs-avatar {
+            width: 38px; height: 38px; border-radius: 999px; flex-shrink: 0;
+            display: inline-flex; align-items: center; justify-content: center;
+            overflow: hidden; font-size: 13px; font-weight: 700;
+            background: #e6f2f5; color: #084c57; border: 1px solid #cfe3e8;
+        }
+        .trs-avatar img { width: 100%; height: 100%; object-fit: cover; }
+        html.dark .trs-avatar {
+            background: #16323a; color: #93c5d1; border-color: #214a55;
+        }
+        .trs-req-label {
+            font-size: 11px; font-weight: 600; text-transform: uppercase;
+            letter-spacing: 0.04em; color: #64748b; line-height: 1.2;
+        }
+        html.dark .trs-req-label { color: #94a3b8; }
+        .trs-req-name {
+            font-size: 14px; font-weight: 600; color: #0f172a; line-height: 1.3; margin-top: 2px;
+        }
+        html.dark .trs-req-name { color: #f8fafc; }
+
+        .trs-approver-note {
+            font-size: 12px; color: #475569; line-height: 1.35;
+        }
+        html.dark .trs-approver-note { color: #94a3b8; }
+        .trs-approver-note strong { color: #0f172a; font-weight: 600; }
+        html.dark .trs-approver-note strong { color: #f1f5f9; }
+    </style>
 
     <div class="max-w-3xl space-y-5">
 
+        <a href="{{ route('travel-requests.index') }}" class="trs-back">
+            <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+            </svg>
+            Back to Travel Requests
+        </a>
+
         {{-- Header card --}}
-        <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-gray-100 dark:border-slate-800 overflow-hidden">
-            <div class="px-6 py-5 border-b border-white/10 flex flex-wrap items-center justify-between gap-4 text-white"
-                style="background: linear-gradient(135deg, #053841 0%, #084c57 58%, #00a8c6 100%);">
-                <div>
-                    <div class="flex items-center gap-2.5">
-                        <h2 class="text-lg font-extrabold tracking-tight text-white">Request #{{ $travelRequest->id }}</h2>
-                        <span class="px-2 py-0.5 rounded-md bg-white/15 text-[11px] font-semibold text-cyan-100 capitalize">
-                            {{ $travelRequest->flight_type ?? 'national' }}
+        <div class="trs-card">
+            <div class="trs-hero">
+                <div class="trs-hero-top">
+                    <div class="trs-hero-title-group">
+                        <h2 class="trs-request-title">Request #{{ $travelRequest->id }}</h2>
+                        <span class="trs-chip {{ $isIntl ? 'trs-chip-intl' : '' }}">
+                            {{ $isIntl ? 'International' : 'National' }}
                         </span>
                     </div>
-                    <p class="text-xs text-cyan-100/85 mt-1.5 flex items-center gap-2 flex-wrap">Submitted by
-                        <span class="inline-flex items-center gap-2">
-                            <x-user-badge :user="$travelRequest->user" size="sm" />
-                            <span class="font-semibold text-white">{{ $travelRequest->user->name }}</span>
+
+                    <div class="trs-badge-group">
+                        @if($isDelegated)
+                            <span class="trs-chip trs-chip-delegated">On Behalf</span>
+                        @elseif($travelRequest->isForSelf())
+                            <span class="trs-chip">For Self</span>
+                        @endif
+                        <span class="trs-status {{ $s['class'] }}">
+                            <span class="trs-status-dot"></span>
+                            {{ $s['label'] }}
                         </span>
-                    </p>
+                    </div>
+                </div>
+
+                {{-- Clean aligned requester bar --}}
+                <div class="trs-requester-bar">
+                    <div class="trs-requester-left">
+                        <span class="trs-avatar">
+                            @if($requester && method_exists($requester, 'avatarUrl') && $requester->avatarUrl())
+                                <img src="{{ $requester->avatarUrl() }}" alt="{{ $requester->name }}">
+                            @else
+                                {{ $requester && method_exists($requester, 'initials') ? $requester->initials() : 'TR' }}
+                            @endif
+                        </span>
+                        <div style="min-width:0;">
+                            <div class="trs-req-label">Submitted by</div>
+                            <div class="trs-req-name">{{ $requester?->name ?? 'Unknown' }}</div>
+                        </div>
+                    </div>
+
                     @if($travelRequest->status === 'pending_pm')
-                        @php
-                            $pm = $travelRequest->project?->manager;
-                        @endphp
-                        <div class="mt-2.5 text-xs">
-                            <span class="text-amber-300 font-semibold">Approval State: Pending</span>
-                            <span class="mx-1.5 text-cyan-200/50">•</span>
-                            <span class="text-cyan-100/90">Expected Approver:
-                                @if($pm)
-                                    <span class="font-semibold text-white">{{ $pm->name }}</span>
-                                    <span class="text-cyan-200/80">({{ $pm->email }})</span>
-                                @else
-                                    <span class="text-rose-300">No Project Manager assigned</span>
-                                @endif
-                            </span>
+                        @php $pm = $travelRequest->project?->manager; @endphp
+                        <div class="trs-approver-note">
+                            Expected Approver:
+                            @if($pm)
+                                <strong>{{ $pm->name }}</strong> ({{ $pm->email }})
+                            @else
+                                <span style="color:#dc2626;font-weight:600;">No PM assigned</span>
+                            @endif
                         </div>
                     @endif
-                </div>
-                <div class="flex items-center gap-2 flex-wrap">
-                    @if($travelRequest->is_on_behalf || $travelRequest->isOnBehalfCategory())
-                        <span class="px-3 py-1 rounded-full text-xs font-bold bg-amber-400 text-slate-950 shadow-sm">
-                            On Behalf Ticket
-                        </span>
-                    @elseif($travelRequest->isForSelf())
-                        <span class="px-3 py-1 rounded-full text-xs font-bold bg-teal-100 text-[#053841] shadow-sm">
-                            For Self Ticket
-                        </span>
-                    @endif
-                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border {{ $s['color'] }}">
-                        <span class="w-1.5 h-1.5 rounded-full {{ $s['dot'] }}"></span>
-                        {{ $s['label'] }}
-                    </span>
                 </div>
             </div>
 
             @if($travelRequest->is_on_behalf)
-                <div class="px-6 py-3.5 bg-amber-50/85 dark:bg-amber-950/30 border-b border-amber-200/80 dark:border-amber-800/60 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="px-6 py-3 bg-amber-50/85 dark:bg-amber-950/30 border-b border-amber-200/80 dark:border-amber-800/60 flex flex-wrap items-center justify-between gap-2 text-xs">
                     <div class="flex items-center gap-2 text-amber-900 dark:text-amber-200">
                         <span class="px-2 py-0.5 rounded-md font-bold bg-amber-200/80 dark:bg-amber-800/70 text-amber-900 dark:text-amber-100">DELEGATED</span>
                         <span>Traveler: <strong class="font-bold">{{ $travelRequest->traveler_name }}</strong>
@@ -94,7 +250,7 @@
                             @endif
                         </span>
                     </div>
-                    <span class="text-amber-700 dark:text-amber-300 font-medium">Submitted by {{ $travelRequest->user->name }}</span>
+                    <span class="text-amber-700 dark:text-amber-300 font-medium">Booked by {{ $requester?->name ?? 'Unknown' }}</span>
                 </div>
             @endif
 

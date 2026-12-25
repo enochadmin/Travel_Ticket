@@ -367,6 +367,73 @@ class MobileDashboardController extends MobileApiController
         ];
     }
 
+    public function projectReport(Request $request): JsonResponse
+    {
+        $user = $this->authenticatedUser($request);
+
+        if ($user instanceof JsonResponse) {
+            return $user;
+        }
+
+        if (! $user->hasAnyRole(['admin', 'commercial-director', 'head-office-director', 'ceo'])) {
+            return response()->json([
+                'message' => 'You do not have permission to view project reports.',
+            ], 403);
+        }
+
+        $period = strtolower((string) $request->query('period', 'all'));
+        $query = TravelRequest::query();
+
+        if ($period === 'month') {
+            $query->whereBetween('travel_requests.created_at', [now()->startOfMonth(), now()->endOfMonth()]);
+        } elseif ($period === 'year') {
+            $query->whereBetween('travel_requests.created_at', [now()->startOfYear(), now()->endOfYear()]);
+        } else {
+            $period = 'all';
+        }
+
+        $totalRequests = (clone $query)->count();
+
+        $rows = (clone $query)
+            ->leftJoin('projects', 'travel_requests.project_id', '=', 'projects.id')
+            ->selectRaw("
+                travel_requests.project_id,
+                COALESCE(projects.name, 'Unassigned') as project_name,
+                projects.project_code as project_code,
+                COUNT(*) as request_count,
+                SUM(CASE WHEN travel_requests.status = 'approved' THEN 1 ELSE 0 END) as approved_count,
+                SUM(CASE WHEN travel_requests.status = 'rejected' THEN 1 ELSE 0 END) as rejected_count,
+                SUM(CASE WHEN travel_requests.status IN ('pending_pm', 'pending_commercial', 'pending_hod', 'pending_ceo') THEN 1 ELSE 0 END) as pending_count
+            ")
+            ->groupBy('travel_requests.project_id', 'projects.name', 'projects.project_code')
+            ->orderByDesc('request_count')
+            ->orderBy('project_name')
+            ->get()
+            ->map(function ($row) use ($totalRequests) {
+                $count = (int) $row->request_count;
+
+                return [
+                    'project_id' => $row->project_id !== null ? (int) $row->project_id : null,
+                    'project_name' => (string) $row->project_name,
+                    'project_code' => $row->project_code !== null ? (string) $row->project_code : null,
+                    'request_count' => $count,
+                    'approved_count' => (int) $row->approved_count,
+                    'pending_count' => (int) $row->pending_count,
+                    'rejected_count' => (int) $row->rejected_count,
+                    'share_percent' => $totalRequests > 0 ? round(($count / $totalRequests) * 100, 1) : 0.0,
+                ];
+            })
+            ->values();
+
+        return response()->json([
+            'period' => $period,
+            'total_requests' => $totalRequests,
+            'total_projects' => $rows->count(),
+            'top_project' => $rows->first(),
+            'data' => $rows,
+        ]);
+    }
+
     private function recentRequests(User $viewer, int $limit = 8): array
     {
         return TravelRequest::with(['user.roles', 'project.manager.roles', 'pm', 'hod', 'archivedBy'])

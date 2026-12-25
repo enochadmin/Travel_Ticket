@@ -4,21 +4,309 @@
     @php
         $isCm = Auth::user()->hasRole('commercial-director');
         $isDeleted = !empty($isDeletedView);
-        $activeOutdated = $filters['outdated'] ?? '';
+        $activeOutdated = (string) ($filters['outdated'] ?? '');
+        $activeStatus = (string) ($filters['status'] ?? '');
+        $cmView = (string) ($filters['view'] ?? '');
+        $hasAdvancedFilters = !empty($filters['date_from']) || !empty($filters['date_to']) || ($isCm && $activeOutdated !== '');
         $selectableIds = ($isCm && !$isDeleted)
             ? $travelRequests->getCollection()->filter(fn ($r) => $r->archived_at === null)->pluck('id')->values()->all()
             : [];
     @endphp
 
+    <style>
+        .tr-shell {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+            overflow: hidden;
+        }
+        html.dark .tr-shell {
+            background: #0f172a;
+            border-color: #1e293b;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+        }
+
+        /* Header */
+        .tr-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 18px 22px;
+            border-bottom: 1px solid #eef2f6;
+        }
+        html.dark .tr-header { border-bottom-color: #1e293b; }
+        .tr-title-row { display: flex; align-items: center; gap: 10px; }
+        .tr-title { font-size: 18px; font-weight: 700; color: #0f172a; letter-spacing: -0.02em; margin: 0; }
+        html.dark .tr-title { color: #f8fafc; }
+        .tr-count {
+            display: inline-flex; align-items: center; justify-content: center;
+            padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600;
+            background: #f1f5f9; color: #475569; font-variant-numeric: tabular-nums;
+        }
+        html.dark .tr-count { background: #1e293b; color: #cbd5e1; }
+        .tr-subtitle { font-size: 12.5px; color: #64748b; margin: 3px 0 0; }
+        html.dark .tr-subtitle { color: #94a3b8; }
+
+        /* Buttons — uniform height, crisp borders, cohesive palette */
+        .tr-btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+            height: 36px; padding: 0 14px; border-radius: 8px;
+            font-size: 13px; font-weight: 600; white-space: nowrap;
+            text-decoration: none; cursor: pointer; transition: background 0.15s, border-color 0.15s, color 0.15s;
+            border: 1px solid transparent;
+        }
+        .tr-btn-primary { background: #084c57; color: #ffffff; border-color: #084c57; }
+        .tr-btn-primary:hover { background: #063b44; }
+        .tr-btn-secondary {
+            background: #ffffff; color: #334155; border-color: #cbd5e1;
+        }
+        .tr-btn-secondary:hover { background: #f8fafc; border-color: #94a3b8; }
+        html.dark .tr-btn-secondary {
+            background: #1e293b; color: #e2e8f0; border-color: #334155;
+        }
+        html.dark .tr-btn-secondary:hover { background: #293548; }
+        .tr-btn-ghost {
+            background: transparent; color: #475569; border-color: #e2e8f0;
+        }
+        .tr-btn-ghost:hover { background: #f1f5f9; color: #0f172a; }
+        html.dark .tr-btn-ghost { color: #cbd5e1; border-color: #334155; }
+        html.dark .tr-btn-ghost:hover { background: #1e293b; }
+        .tr-btn-danger {
+            background: #ffffff; color: #dc2626; border-color: #fecaca;
+        }
+        .tr-btn-danger:hover { background: #fef2f2; border-color: #f87171; }
+        html.dark .tr-btn-danger { background: transparent; color: #f87171; border-color: #7f1d1d; }
+        html.dark .tr-btn-danger:hover { background: rgba(127, 29, 29, 0.25); }
+
+        .tr-btn-sm { height: 30px; padding: 0 11px; font-size: 12px; border-radius: 7px; }
+
+        /* CM underline tabs */
+        .tr-tabs {
+            display: flex; align-items: center; gap: 4px;
+            padding: 0 22px; border-bottom: 1px solid #eef2f6;
+            overflow-x: auto; background: #ffffff;
+        }
+        html.dark .tr-tabs { background: #0f172a; border-bottom-color: #1e293b; }
+        .tr-tab {
+            display: inline-flex; align-items: center; gap: 7px;
+            padding: 11px 12px; font-size: 12.5px; font-weight: 600;
+            color: #64748b; text-decoration: none; white-space: nowrap;
+            border-bottom: 2px solid transparent; transition: color 0.15s, border-color 0.15s;
+        }
+        .tr-tab:hover { color: #0f172a; }
+        html.dark .tr-tab { color: #94a3b8; }
+        html.dark .tr-tab:hover { color: #f1f5f9; }
+        .tr-tab.active { color: #084c57; border-bottom-color: #084c57; }
+        html.dark .tr-tab.active { color: #38bdf8; border-bottom-color: #38bdf8; }
+        .tr-tab-badge {
+            padding: 1px 6px; border-radius: 999px; font-size: 10.5px; font-weight: 700;
+            background: #e2e8f0; color: #334155; font-variant-numeric: tabular-nums;
+        }
+        .tr-tab.active .tr-tab-badge { background: #084c57; color: #ffffff; }
+        html.dark .tr-tab-badge { background: #1e293b; color: #cbd5e1; }
+
+        /* Unified toolbar: segmented status control + subtle scope toggles */
+        .tr-toolbar {
+            display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+            gap: 10px 14px; padding: 12px 22px;
+            background: #f8fafc; border-bottom: 1px solid #eef2f6;
+        }
+        html.dark .tr-toolbar { background: #0b1220; border-bottom-color: #1e293b; }
+
+        .tr-segmented {
+            display: inline-flex; align-items: center; gap: 2px;
+            padding: 3px; border-radius: 9px;
+            background: #e9eff5; border: 1px solid #dde6ee;
+            overflow-x: auto; max-width: 100%;
+        }
+        html.dark .tr-segmented { background: #1e293b; border-color: #334155; }
+        .tr-seg-item {
+            padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 600;
+            color: #475569; text-decoration: none; white-space: nowrap; transition: all 0.15s;
+        }
+        .tr-seg-item:hover { color: #0f172a; }
+        html.dark .tr-seg-item { color: #94a3b8; }
+        html.dark .tr-seg-item:hover { color: #f8fafc; }
+        .tr-seg-item.active {
+            background: #ffffff; color: #084c57;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+        }
+        html.dark .tr-seg-item.active { background: #0f172a; color: #f8fafc; }
+
+        .tr-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+        .tr-chip {
+            display: inline-flex; align-items: center; gap: 5px;
+            padding: 5px 11px; border-radius: 7px; font-size: 12px; font-weight: 500;
+            background: #ffffff; color: #475569; border: 1px solid #d5dfe8;
+            text-decoration: none; white-space: nowrap; transition: all 0.15s;
+        }
+        .tr-chip:hover { border-color: #94a3b8; color: #0f172a; }
+        html.dark .tr-chip { background: #1e293b; color: #cbd5e1; border-color: #334155; }
+        html.dark .tr-chip:hover { border-color: #475569; color: #f8fafc; }
+        .tr-chip.active {
+            background: #084c57; color: #ffffff; border-color: #084c57; font-weight: 600;
+        }
+        html.dark .tr-chip.active { background: #e2e8f0; color: #0f172a; border-color: #e2e8f0; }
+
+        /* Compact Filter Grid (no overflowing vertical stack!) */
+        .tr-filter-form {
+            padding: 14px 22px;
+            border-bottom: 1px solid #eef2f6;
+            background: #ffffff;
+        }
+        html.dark .tr-filter-form { background: #0f172a; border-bottom-color: #1e293b; }
+        .tr-filter-grid {
+            display: grid;
+            grid-template-columns: minmax(210px, 1.8fr) repeat(3, minmax(120px, 1fr)) auto;
+            gap: 10px;
+            align-items: end;
+        }
+        @media (max-width: 1120px) {
+            .tr-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .tr-filter-search { grid-column: 1 / -1; }
+            .tr-filter-actions { grid-column: 1 / -1; justify-content: flex-end; }
+        }
+        @media (max-width: 600px) {
+            .tr-filter-grid { grid-template-columns: 1fr; }
+        }
+        .tr-adv-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(140px, 210px));
+            gap: 10px;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px dashed #e2e8f0;
+        }
+        html.dark .tr-adv-grid { border-top-color: #1e293b; }
+        @media (max-width: 640px) {
+            .tr-adv-grid { grid-template-columns: 1fr; }
+        }
+
+        .tr-label {
+            display: block; font-size: 11px; font-weight: 600;
+            text-transform: uppercase; letter-spacing: 0.04em;
+            color: #64748b; margin-bottom: 5px;
+        }
+        html.dark .tr-label { color: #94a3b8; }
+
+        .tr-input-wrap { position: relative; }
+        .tr-input-icon {
+            position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
+            width: 16px; height: 16px; color: #94a3b8; pointer-events: none;
+        }
+        .tr-control {
+            width: 100%; height: 36px; padding: 0 11px;
+            border-radius: 8px; border: 1px solid #cbd5e1;
+            background: #ffffff; color: #0f172a;
+            font-size: 13px; line-height: 36px;
+            outline: none; transition: border-color 0.15s, box-shadow 0.15s;
+            box-sizing: border-box;
+        }
+        .tr-control-search { padding-left: 36px !important; }
+        .tr-control:focus {
+            border-color: #084c57;
+            box-shadow: 0 0 0 3px rgba(8, 76, 87, 0.12);
+        }
+        html.dark .tr-control {
+            background: #1e293b; border-color: #334155; color: #f1f5f9;
+        }
+        html.dark .tr-control:focus {
+            border-color: #38bdf8;
+            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15);
+        }
+        .tr-filter-actions {
+            display: flex; align-items: center; gap: 8px; flex-wrap: nowrap;
+        }
+
+        /* Clean, spacious Table */
+        .tr-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        .tr-table {
+            width: 100%; border-collapse: collapse; text-align: left; font-size: 13px;
+        }
+        .tr-table thead th {
+            padding: 11px 14px;
+            font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+            color: #64748b; background: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+            white-space: nowrap;
+        }
+        html.dark .tr-table thead th {
+            color: #94a3b8; background: #131e2e; border-bottom-color: #1e293b;
+        }
+        .tr-table tbody td {
+            padding: 13px 14px;
+            border-bottom: 1px solid #f1f5f9;
+            vertical-align: middle;
+            color: #1e293b;
+        }
+        html.dark .tr-table tbody td {
+            border-bottom-color: #1e293b; color: #e2e8f0;
+        }
+        .tr-table tbody tr:last-child td { border-bottom: none; }
+        .tr-table tbody tr { transition: background 0.12s; }
+        .tr-table tbody tr:hover { background: #f8fafc; }
+        html.dark .tr-table tbody tr:hover { background: rgba(30, 41, 59, 0.55); }
+        .tr-row-delegated td:first-child { box-shadow: inset 3px 0 0 #d97706; }
+
+        .tr-avatar {
+            width: 32px; height: 32px; border-radius: 999px; flex-shrink: 0;
+            display: inline-flex; align-items: center; justify-content: center;
+            font-size: 11px; font-weight: 700;
+            background: #eef6f8; color: #084c57; border: 1px solid #d5e8ec;
+        }
+        .tr-avatar-delegated { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+        html.dark .tr-avatar { background: #17343c; color: #7dd3fc; border-color: #214a55; }
+        html.dark .tr-avatar-delegated { background: rgba(180, 83, 9, 0.25); color: #fcd34d; border-color: rgba(217, 119, 6, 0.4); }
+
+        .tr-primary-text { font-weight: 600; color: #0f172a; line-height: 1.3; }
+        html.dark .tr-primary-text { color: #f8fafc; }
+        .tr-meta-text { font-size: 11.5px; color: #64748b; line-height: 1.3; margin-top: 2px; }
+        html.dark .tr-meta-text { color: #94a3b8; }
+
+        .tr-route-line {
+            display: inline-flex; align-items: center; gap: 6px;
+            font-weight: 600; color: #0f172a; white-space: nowrap;
+        }
+        html.dark .tr-route-line { color: #f8fafc; }
+
+        /* Single-line calm status pills */
+        .tr-status {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 4px 10px; border-radius: 999px;
+            font-size: 11.5px; font-weight: 600; white-space: nowrap;
+            border: 1px solid transparent;
+        }
+        .tr-status-dot { width: 6px; height: 6px; border-radius: 999px; flex-shrink: 0; }
+        .tr-status-pending { background: #fef9c3; color: #854d0e; border-color: #fde047; }
+        .tr-status-pending .tr-status-dot { background: #ca8a04; }
+        .tr-status-approved { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
+        .tr-status-approved .tr-status-dot { background: #16a34a; }
+        .tr-status-rejected { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
+        .tr-status-rejected .tr-status-dot { background: #dc2626; }
+        .tr-status-default { background: #f1f5f9; color: #475569; border-color: #e2e8f0; }
+        .tr-status-default .tr-status-dot { background: #64748b; }
+        html.dark .tr-status-pending { background: rgba(161, 98, 7, 0.2); color: #fde047; border-color: rgba(202, 138, 4, 0.35); }
+        html.dark .tr-status-approved { background: rgba(22, 101, 52, 0.22); color: #86efac; border-color: rgba(22, 163, 74, 0.35); }
+        html.dark .tr-status-rejected { background: rgba(153, 27, 27, 0.22); color: #fca5a5; border-color: rgba(220, 38, 38, 0.35); }
+
+        .tr-actions { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; }
+        .tr-empty { padding: 48px 20px; text-align: center; color: #64748b; }
+        .tr-pager { padding: 14px 22px; border-top: 1px solid #eef2f6; }
+        html.dark .tr-pager { border-top-color: #1e293b; }
+    </style>
+
     @if($isCm)
         @include('travel_requests._cm_cleanup_popup', ['showCmCleanupGuide' => $showCmCleanupGuide ?? false])
     @endif
 
-    <div class="space-y-5">
+    <div class="space-y-4">
 
         @if (session('success'))
-            <div class="flex items-center gap-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-sm px-5 py-3 rounded-xl">
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-emerald-500 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <div class="flex items-center gap-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-sm px-4 py-3 rounded-xl">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-emerald-500 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
                 {{ session('success') }}
@@ -26,16 +314,17 @@
         @endif
 
         @if (session('error'))
-            <div class="flex items-center gap-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-red-800 dark:text-red-200 text-sm px-5 py-3 rounded-xl">
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-red-500 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <div class="flex items-center gap-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-red-800 dark:text-red-200 text-sm px-4 py-3 rounded-xl">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-red-500 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                 </svg>
                 {{ session('error') }}
             </div>
         @endif
 
-        <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-gray-100 dark:border-slate-800 overflow-hidden"
+        <div class="tr-shell"
             x-data="{
+                showMoreFilters: @js($hasAdvancedFilters),
                 selectedIds: [],
                 allSelectableIds: @js($selectableIds),
                 toggleAll(checked) {
@@ -49,60 +338,54 @@
                     }
                 }
             }">
+
             {{-- Header --}}
-            <div class="px-6 py-5 border-b border-gray-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="tr-header">
                 <div>
-                    <div class="flex items-center gap-2.5">
-                        <h2 class="text-lg font-bold text-gray-800 dark:text-slate-100">
-                            {{ $isDeleted ? 'Deleted requests' : 'Travel Requests' }}
-                        </h2>
-                        <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 tabular-nums">
-                            {{ $travelRequests->total() }}
-                        </span>
+                    <div class="tr-title-row">
+                        <h2 class="tr-title">{{ $isDeleted ? 'Deleted Requests' : 'Travel Requests' }}</h2>
+                        <span class="tr-count">{{ $travelRequests->total() }}</span>
                     </div>
-                    <p class="text-xs text-gray-400 mt-0.5">
+                    <p class="tr-subtitle">
                         @if($isCm)
                             @if($isDeleted)
-                                Soft-deleted travel requests removed by the Commercial Director. You can restore or permanently delete them.
+                                Soft-deleted requests you can restore or permanently remove.
                             @elseif($activeOutdated !== '')
-                                Showing old unprocessed travel requests ready for review or cleanup
-                            @elseif(($filters['view'] ?? '') === 'personal')
-                                Your personal travel requests
-                            @elseif(($filters['view'] ?? '') === 'all')
-                                All travel requests across every project
-                            @elseif(($filters['status'] ?? '') === 'approved')
-                                Travel requests with approved status
-                            @elseif(($filters['status'] ?? '') === 'rejected')
-                                Travel requests with rejected status
+                                Old unprocessed travel requests ready for review or cleanup.
+                            @elseif($cmView === 'personal')
+                                Your personal travel requests.
+                            @elseif($cmView === 'all')
+                                All travel requests across every project.
+                            @elseif($activeStatus === 'approved')
+                                Travel requests with approved status.
+                            @elseif($activeStatus === 'rejected')
+                                Travel requests with rejected status.
                             @else
-                                Travel requests approved by the Project Manager, awaiting your approval
+                                PM-approved requests awaiting your review.
                             @endif
                         @else
-                            All requests visible to your role
+                            All travel requests visible to your role.
                         @endif
                     </p>
                 </div>
 
-                <a href="{{ route('travel-requests.create') }}"
-                    class="inline-flex items-center justify-center gap-2 text-sm font-semibold text-white px-4 py-2.5 rounded-xl shadow-sm hover:opacity-95 transition"
-                    style="background-color:#084c57;">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                <a href="{{ route('travel-requests.create') }}" class="tr-btn tr-btn-primary">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 4v16m8-8H4" />
                     </svg>
-                    Raise New Request
+                    New Request
                 </a>
             </div>
 
-            {{-- Commercial Director Navigation Tabs (including Old / Outdated & Deleted requests) --}}
+            {{-- Commercial Director Navigation Tabs --}}
             @if($isCm)
-                <div class="px-6 pt-3 border-b border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center gap-1 overflow-x-auto">
+                <div class="tr-tabs">
                     @php
-                        $cmView = $filters['view'] ?? '';
                         $cmTabs = [
                             [
                                 'label' => 'Awaiting CM',
                                 'url' => route('travel-requests.index'),
-                                'active' => !$isDeleted && $activeOutdated === '' && $cmView === '' && empty($filters['status']),
+                                'active' => !$isDeleted && $activeOutdated === '' && $cmView === '' && $activeStatus === '',
                             ],
                             [
                                 'label' => 'All Requests',
@@ -120,7 +403,7 @@
                                 'active' => !$isDeleted && $cmView === 'personal',
                             ],
                             [
-                                'label' => 'Deleted requests',
+                                'label' => 'Deleted',
                                 'url' => route('travel-requests.index', ['view' => 'deleted']),
                                 'active' => $isDeleted,
                                 'badge' => $deletedCount ?? 0,
@@ -128,23 +411,20 @@
                         ];
                     @endphp
                     @foreach($cmTabs as $tab)
-                        <a href="{{ $tab['url'] }}"
-                            class="inline-flex items-center gap-2 px-3.5 py-2.5 text-xs font-semibold border-b-2 whitespace-nowrap transition {{ $tab['active'] ? 'border-[#084c57] text-[#084c57] dark:border-cyan-400 dark:text-cyan-300' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-slate-400 dark:hover:text-slate-200' }}">
+                        <a href="{{ $tab['url'] }}" class="tr-tab {{ $tab['active'] ? 'active' : '' }}">
                             <span>{{ $tab['label'] }}</span>
                             @if(isset($tab['badge']) && $tab['badge'] > 0)
-                                <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums {{ $tab['active'] ? 'bg-[#084c57] text-white dark:bg-cyan-500 dark:text-slate-950' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300' }}">
-                                    {{ $tab['badge'] }}
-                                </span>
+                                <span class="tr-tab-badge">{{ $tab['badge'] }}</span>
                             @endif
                         </a>
                     @endforeach
                 </div>
             @endif
 
-            {{-- Quick Status & Segment Pills --}}
+            {{-- Unified Status Segmented Control & Scope Toggles --}}
             @if(!$isDeleted)
-                <div class="px-6 py-3 border-b border-gray-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/50 flex flex-wrap items-center justify-between gap-3">
-                    <div class="flex flex-wrap items-center gap-1.5">
+                <div class="tr-toolbar">
+                    <div class="tr-segmented">
                         @php
                             $quickStatuses = [
                                 '' => 'All',
@@ -152,7 +432,6 @@
                                 'approved' => 'Approved',
                                 'rejected' => 'Rejected',
                             ];
-                            $activeStatus = $filters['status'] ?? '';
                         @endphp
                         @foreach($quickStatuses as $val => $label)
                             @php
@@ -161,52 +440,42 @@
                                     ? route('travel-requests.index', array_filter(request()->except(['status', 'page'])))
                                     : route('travel-requests.index', array_merge(request()->except(['status', 'page']), ['status' => $val]));
                             @endphp
-                            <a href="{{ $url }}"
-                                class="px-3 py-1.5 rounded-lg text-xs font-semibold transition {{ $isCurrent ? 'text-white shadow-sm' : 'bg-white dark:bg-slate-800 text-gray-600 dark:text-slate-300 border border-gray-200 dark:border-slate-700 hover:bg-gray-50 dark:hover:bg-slate-700' }}"
-                                @if($isCurrent) style="background-color:#084c57;" @endif>
-                                {{ $label }}
-                            </a>
+                            <a href="{{ $url }}" class="tr-seg-item {{ $isCurrent ? 'active' : '' }}">{{ $label }}</a>
                         @endforeach
+                    </div>
 
-                        <span class="h-4 w-px bg-gray-200 dark:bg-slate-700 mx-1 hidden sm:inline-block"></span>
-
-                        {{-- Delegated / On Behalf & For Self filters --}}
+                    <div class="tr-chips">
                         @php
                             $isForSelf = ($filters['booking_category'] ?? '') === 'for_self';
                             $isDelegated = !empty($filters['delegated_only']);
                         @endphp
                         <a href="{{ $isForSelf ? route('travel-requests.index', array_filter(request()->except(['booking_category', 'page']))) : route('travel-requests.index', array_merge(request()->except(['booking_category', 'delegated_only', 'page']), ['booking_category' => 'for_self'])) }}"
-                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition {{ $isForSelf ? 'bg-[#084c57] text-white shadow-sm' : 'bg-teal-50 dark:bg-teal-950/40 text-[#084c57] dark:text-teal-300 border border-teal-200/80 dark:border-teal-800/60 hover:bg-teal-100 dark:hover:bg-teal-900/40' }}">
-                            <span class="w-1.5 h-1.5 rounded-full {{ $isForSelf ? 'bg-white' : 'bg-[#00a8c6]' }}"></span>
+                            class="tr-chip {{ $isForSelf ? 'active' : '' }}">
                             For Self
                         </a>
                         <a href="{{ $isDelegated ? route('travel-requests.index', array_filter(request()->except(['delegated_only', 'page']))) : route('travel-requests.index', array_merge(request()->except(['delegated_only', 'booking_category', 'page']), ['delegated_only' => 1])) }}"
-                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition {{ $isDelegated ? 'bg-amber-500 text-white shadow-sm' : 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60 hover:bg-amber-100 dark:hover:bg-amber-900/40' }}">
-                            <span class="w-1.5 h-1.5 rounded-full {{ $isDelegated ? 'bg-white' : 'bg-amber-500' }}"></span>
-                            On Behalf Only
+                            class="tr-chip {{ $isDelegated ? 'active' : '' }}">
+                            On Behalf
                         </a>
-
                         @hasanyrole('admin|head-office-director|commercial-director|ceo')
                             @php $isHo = !empty($filters['head_office_only']); @endphp
                             <a href="{{ $isHo ? route('travel-requests.index', array_filter(request()->except(['head_office_only', 'page']))) : route('travel-requests.index', array_merge(request()->except(['head_office_only', 'page']), ['head_office_only' => 1])) }}"
-                                class="px-3 py-1.5 rounded-lg text-xs font-semibold transition {{ $isHo ? 'bg-cyan-600 text-white shadow-sm' : 'bg-cyan-50 dark:bg-cyan-950/40 text-[#084c57] dark:text-cyan-300 border border-cyan-200/80 dark:border-cyan-800/60 hover:bg-cyan-100' }}">
+                                class="tr-chip {{ $isHo ? 'active' : '' }}">
                                 Head Office
                             </a>
                         @endhasanyrole
-
                         @if($isCm)
                             <a href="{{ $activeOutdated !== '' ? route('travel-requests.index', array_filter(request()->except(['outdated', 'page']))) : route('travel-requests.index', array_merge(request()->except(['outdated', 'page']), ['view' => 'all', 'outdated' => 1])) }}"
-                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition {{ $activeOutdated !== '' ? 'bg-rose-600 text-white shadow-sm' : 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200/80 dark:border-rose-800/60 hover:bg-rose-100' }}">
-                                <span class="w-1.5 h-1.5 rounded-full {{ $activeOutdated !== '' ? 'bg-white' : 'bg-rose-500' }}"></span>
-                                Old / Outdated Unprocessed
+                                class="tr-chip {{ $activeOutdated !== '' ? 'active' : '' }}">
+                                Outdated
                             </a>
                         @endif
                     </div>
                 </div>
             @endif
 
-            {{-- Detailed Filter Bar --}}
-            <form method="GET" action="{{ route('travel-requests.index') }}" class="px-6 py-4 border-b border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-900">
+            {{-- Compact 1-Row Filter Grid --}}
+            <form method="GET" action="{{ route('travel-requests.index') }}" class="tr-filter-form">
                 @if(!empty($filters['view']))
                     <input type="hidden" name="view" value="{{ $filters['view'] }}">
                 @endif
@@ -220,28 +489,28 @@
                     <input type="hidden" name="head_office_only" value="1">
                 @endif
 
-                <div class="flex flex-wrap items-end gap-3">
-                    <div class="flex-1 min-w-[180px]">
-                        <label class="block text-[11px] font-semibold uppercase tracking-wider text-gray-400 mb-1">Search</label>
-                        <div class="relative">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <div class="tr-filter-grid">
+                    <div class="tr-filter-search">
+                        <label class="tr-label" for="tr-keyword">Search</label>
+                        <div class="tr-input-wrap">
+                            <svg class="tr-input-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                             </svg>
-                            <input type="text" name="keyword" value="{{ $filters['keyword'] ?? '' }}"
+                            <input id="tr-keyword" type="text" name="keyword" value="{{ $filters['keyword'] ?? '' }}"
                                 placeholder="Destination, traveler..."
-                                class="w-full pl-9 pr-3 py-2 rounded-xl border border-gray-200 dark:border-slate-700 text-sm focus:ring-2 focus:ring-cyan-400 focus:border-[#00a8c6] outline-none">
+                                class="tr-control tr-control-search">
                         </div>
                     </div>
 
-                    <div class="w-full sm:w-40">
-                        <label class="block text-[11px] font-semibold uppercase tracking-wider text-gray-400 mb-1">Stage</label>
-                        <select name="status" class="w-full rounded-xl border border-gray-200 dark:border-slate-700 text-sm py-2 px-3">
+                    <div>
+                        <label class="tr-label" for="tr-status">Stage</label>
+                        <select id="tr-status" name="status" class="tr-control">
                             <option value="">All Stages</option>
                             @php
                                 $statusOptions = [
                                     'pending' => 'All Pending',
                                     'pending_pm' => 'Pending PM',
-                                    'pending_commercial' => 'Pending Commercial',
+                                    'pending_commercial' => 'Pending CM',
                                     'pending_hod' => 'Pending HOD',
                                     'pending_ceo' => 'Pending CEO',
                                     'approved' => 'Approved',
@@ -249,16 +518,14 @@
                                 ];
                             @endphp
                             @foreach($statusOptions as $value => $label)
-                                <option value="{{ $value }}" {{ ($filters['status'] ?? '') === $value ? 'selected' : '' }}>
-                                    {{ $label }}
-                                </option>
+                                <option value="{{ $value }}" {{ $activeStatus === $value ? 'selected' : '' }}>{{ $label }}</option>
                             @endforeach
                         </select>
                     </div>
 
-                    <div class="w-full sm:w-40">
-                        <label class="block text-[11px] font-semibold uppercase tracking-wider text-gray-400 mb-1">Project</label>
-                        <select name="project_id" class="w-full rounded-xl border border-gray-200 dark:border-slate-700 text-sm py-2 px-3">
+                    <div>
+                        <label class="tr-label" for="tr-project">Project</label>
+                        <select id="tr-project" name="project_id" class="tr-control">
                             <option value="">All Projects</option>
                             @foreach($projects ?? [] as $project)
                                 <option value="{{ $project->id }}" {{ (string) ($filters['project_id'] ?? '') === (string) $project->id ? 'selected' : '' }}>
@@ -268,10 +535,41 @@
                         </select>
                     </div>
 
+                    <div>
+                        <label class="tr-label" for="tr-flight">Flight</label>
+                        <select id="tr-flight" name="flight_type" class="tr-control">
+                            <option value="">All Flights</option>
+                            <option value="national" {{ ($filters['flight_type'] ?? '') === 'national' ? 'selected' : '' }}>National</option>
+                            <option value="international" {{ ($filters['flight_type'] ?? '') === 'international' ? 'selected' : '' }}>International</option>
+                        </select>
+                    </div>
+
+                    <div class="tr-filter-actions">
+                        <button type="button" @click="showMoreFilters = !showMoreFilters" class="tr-btn tr-btn-ghost" title="Toggle date and age filters">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+                            </svg>
+                            Dates
+                        </button>
+                        <button type="submit" class="tr-btn tr-btn-primary">Filter</button>
+                        <a href="{{ route('travel-requests.index', array_filter(['view' => $filters['view'] ?? null])) }}" class="tr-btn tr-btn-secondary">Reset</a>
+                    </div>
+                </div>
+
+                {{-- Expandable Date & Age Filters --}}
+                <div x-show="showMoreFilters" x-cloak class="tr-adv-grid">
+                    <div>
+                        <label class="tr-label" for="tr-from">From Date</label>
+                        <input id="tr-from" type="date" name="date_from" value="{{ $filters['date_from'] ?? '' }}" class="tr-control">
+                    </div>
+                    <div>
+                        <label class="tr-label" for="tr-to">To Date</label>
+                        <input id="tr-to" type="date" name="date_to" value="{{ $filters['date_to'] ?? '' }}" class="tr-control">
+                    </div>
                     @if($isCm && !$isDeleted)
-                        <div class="w-full sm:w-40">
-                            <label class="block text-[11px] font-semibold uppercase tracking-wider text-gray-400 mb-1">Age / Outdated</label>
-                            <select name="outdated" class="w-full rounded-xl border border-gray-200 dark:border-slate-700 text-sm py-2 px-2.5">
+                        <div>
+                            <label class="tr-label" for="tr-outdated">Age / Outdated</label>
+                            <select id="tr-outdated" name="outdated" class="tr-control">
                                 <option value="">All Ages</option>
                                 <option value="10" {{ in_array($activeOutdated, ['1', '10'], true) ? 'selected' : '' }}>10+ days old</option>
                                 <option value="15" {{ $activeOutdated === '15' ? 'selected' : '' }}>15+ days (Critical)</option>
@@ -280,64 +578,28 @@
                             </select>
                         </div>
                     @endif
-
-                    <div class="w-full sm:w-28">
-                        <label class="block text-[11px] font-semibold uppercase tracking-wider text-gray-400 mb-1">Flight</label>
-                        <select name="flight_type" class="w-full rounded-xl border border-gray-200 dark:border-slate-700 text-sm py-2 px-2.5">
-                            <option value="">All</option>
-                            <option value="national" {{ ($filters['flight_type'] ?? '') === 'national' ? 'selected' : '' }}>National</option>
-                            <option value="international" {{ ($filters['flight_type'] ?? '') === 'international' ? 'selected' : '' }}>Intl</option>
-                        </select>
-                    </div>
-
-                    <div class="w-32">
-                        <label class="block text-[11px] font-semibold uppercase tracking-wider text-gray-400 mb-1">From</label>
-                        <input type="date" name="date_from" value="{{ $filters['date_from'] ?? '' }}"
-                            class="w-full rounded-xl border border-gray-200 dark:border-slate-700 text-xs py-2 px-2">
-                    </div>
-                    <div class="w-32">
-                        <label class="block text-[11px] font-semibold uppercase tracking-wider text-gray-400 mb-1">To</label>
-                        <input type="date" name="date_to" value="{{ $filters['date_to'] ?? '' }}"
-                            class="w-full rounded-xl border border-gray-200 dark:border-slate-700 text-xs py-2 px-2">
-                    </div>
-
-                    <div class="flex items-center gap-2 shrink-0">
-                        <button type="submit"
-                            class="inline-flex items-center justify-center whitespace-nowrap text-sm font-semibold text-white px-4 py-2 rounded-xl transition hover:opacity-95"
-                            style="background-color:#084c57;">
-                            Filter
-                        </button>
-                        <a href="{{ route('travel-requests.index', array_filter(['view' => $filters['view'] ?? null])) }}"
-                            class="inline-flex items-center justify-center whitespace-nowrap text-sm font-semibold text-gray-600 dark:text-slate-300 px-3.5 py-2 rounded-xl border border-gray-200 dark:border-slate-700 hover:bg-gray-50 dark:hover:bg-slate-800 transition">
-                            Reset
-                        </a>
-                    </div>
                 </div>
             </form>
 
-            {{-- Bulk Soft-Delete Action Bar for Commercial Director --}}
+            {{-- Bulk Soft-Delete Action Bar (CM) --}}
             @if($isCm && !$isDeleted)
                 <div x-show="selectedIds.length > 0" x-cloak
-                    class="px-6 py-3 bg-rose-50 dark:bg-rose-950/30 border-b border-rose-200 dark:border-rose-900 flex flex-wrap items-center justify-between gap-3">
-                    <span class="text-xs font-semibold text-rose-800 dark:text-rose-200">
-                        <span x-text="selectedIds.length"></span> unprocessed request(s) selected
+                    style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:10px 22px;background:#fef2f2;border-bottom:1px solid #fecaca;">
+                    <span style="font-size:12.5px;font-weight:600;color:#991b1b;">
+                        <span x-text="selectedIds.length"></span> request(s) selected
                     </span>
-                    <div class="flex items-center gap-2">
-                        <button type="button" @click="selectedIds = []"
-                            class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50">
-                            Clear
-                        </button>
+                    <div class="tr-actions">
+                        <button type="button" @click="selectedIds = []" class="tr-btn tr-btn-secondary tr-btn-sm">Clear</button>
                         <form action="{{ route('travel-requests.bulk-destroy') }}" method="POST"
                             data-confirm-form
                             data-confirm-title="Move selected requests to Deleted requests"
-                            data-confirm-message="Soft-delete the selected unprocessed requests? You can restore them later from the Deleted requests tab."
+                            data-confirm-message="Soft-delete the selected unprocessed requests? You can restore them later from the Deleted tab."
                             data-confirm-label="Move to Deleted">
                             @csrf
                             <template x-for="id in selectedIds" :key="id">
                                 <input type="hidden" name="ticket_ids[]" :value="id">
                             </template>
-                            <button type="submit"
-                                class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 transition">
+                            <button type="submit" class="tr-btn tr-btn-sm" style="background:#dc2626;color:#fff;border-color:#dc2626;">
                                 Delete Selected
                             </button>
                         </form>
@@ -345,13 +607,13 @@
                 </div>
             @endif
 
-            {{-- Table --}}
-            <div class="overflow-x-auto">
-                <table class="min-w-full text-sm">
+            {{-- Streamlined Table --}}
+            <div class="tr-table-wrap">
+                <table class="tr-table">
                     <thead>
-                        <tr class="bg-slate-50 dark:bg-slate-800/70 text-left text-[11px] font-bold text-gray-500 dark:text-slate-400 uppercase tracking-wider border-b border-gray-100 dark:border-slate-800">
+                        <tr>
                             @if($isCm && !$isDeleted)
-                                <th class="pl-3 pr-1.5 py-3 w-7">
+                                <th style="width:36px;padding-right:4px;">
                                     @if(count($selectableIds) > 0)
                                         <input type="checkbox"
                                             class="rounded border-gray-300 text-[#084c57] focus:ring-[#084c57]"
@@ -361,29 +623,30 @@
                                     @endif
                                 </th>
                             @endif
-                            <th class="px-2 py-3">#</th>
-                            <th class="px-2.5 py-3">Traveler</th>
-                            <th class="px-2.5 py-3">Route</th>
-                            <th class="px-2.5 py-3">Project</th>
-                            <th class="px-2.5 py-3">{{ $isDeleted ? 'Deleted' : 'Schedule' }}</th>
-                            <th class="px-2.5 py-3">Status</th>
-                            <th class="px-3 py-3 text-right">Actions</th>
+                            <th style="width:44px;">#</th>
+                            <th>Traveler</th>
+                            <th>Route</th>
+                            <th>Project</th>
+                            <th>{{ $isDeleted ? 'Deleted' : 'Travel Date' }}</th>
+                            <th>Status</th>
+                            <th style="text-align:right;">Action</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-gray-100 dark:divide-slate-800">
+                    <tbody>
                         @forelse ($travelRequests as $travelRequest)
                             @php
                                 $statusMap = [
-                                    'pending_pm' => ['label' => 'Pending PM', 'dot' => 'bg-yellow-500', 'pill' => 'bg-yellow-100 text-yellow-800 border-yellow-200 dark:bg-yellow-950/40 dark:text-yellow-300 dark:border-yellow-800/60'],
-                                    'pending_commercial' => ['label' => 'Pending Commercial', 'dot' => 'bg-yellow-500', 'pill' => 'bg-yellow-100 text-yellow-800 border-yellow-200 dark:bg-yellow-950/40 dark:text-yellow-300 dark:border-yellow-800/60'],
-                                    'pending_hod' => ['label' => 'Pending HOD', 'dot' => 'bg-yellow-500', 'pill' => 'bg-yellow-100 text-yellow-800 border-yellow-200 dark:bg-yellow-950/40 dark:text-yellow-300 dark:border-yellow-800/60'],
-                                    'pending_ceo' => ['label' => 'Pending CEO', 'dot' => 'bg-yellow-500', 'pill' => 'bg-yellow-100 text-yellow-800 border-yellow-200 dark:bg-yellow-950/40 dark:text-yellow-300 dark:border-yellow-800/60'],
-                                    'approved' => ['label' => 'Approved', 'dot' => 'bg-green-500', 'pill' => 'bg-green-100 text-green-700 border-green-200 dark:bg-green-950/40 dark:text-green-300 dark:border-green-800/60'],
-                                    'rejected' => ['label' => 'Rejected', 'dot' => 'bg-red-500', 'pill' => 'bg-red-100 text-red-700 border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-800/60'],
+                                    'pending_pm' => ['label' => 'Pending PM', 'class' => 'tr-status-pending'],
+                                    'pending_commercial' => ['label' => 'Pending CM', 'class' => 'tr-status-pending'],
+                                    'pending_hod' => ['label' => 'Pending HOD', 'class' => 'tr-status-pending'],
+                                    'pending_ceo' => ['label' => 'Pending CEO', 'class' => 'tr-status-pending'],
+                                    'approved' => ['label' => 'Approved', 'class' => 'tr-status-approved'],
+                                    'rejected' => ['label' => 'Rejected', 'class' => 'tr-status-rejected'],
                                 ];
-                                $st = $statusMap[$travelRequest->status] ?? ['label' => ucfirst(str_replace('_', ' ', $travelRequest->status)), 'dot' => 'bg-gray-400', 'pill' => 'bg-gray-100 text-gray-700 border-gray-200'];
+                                $st = $statusMap[$travelRequest->status] ?? ['label' => ucfirst(str_replace('_', ' ', $travelRequest->status)), 'class' => 'tr-status-default'];
                                 $travelerName = $travelRequest->primaryTravelerName();
                                 $initials = collect(explode(' ', trim($travelerName)))->filter()->take(2)->map(fn ($p) => mb_strtoupper(mb_substr($p, 0, 1)))->implode('');
+                                $isDelegatedRow = $travelRequest->is_on_behalf || $travelRequest->isOnBehalfCategory();
                                 $isIntl = ($travelRequest->flight_type ?? 'national') === 'international';
                                 $ageDays = $travelRequest->ageDays();
                                 $canRequesterDelete = !$isDeleted
@@ -393,10 +656,12 @@
                                         || ($travelRequest->status === 'pending_commercial'
                                             && (Auth::user()->hasAnyRole(['project-manager', 'head-office-manager']) || $travelRequest->project?->managerIsCommercialDirector())));
                                 $canCmSoftDelete = !$isDeleted && $isCm && $travelRequest->archived_at === null;
+                                $projectName = optional($travelRequest->project)->name ?? '—';
+                                $projectCode = optional($travelRequest->project)->project_code;
                             @endphp
-                            <tr class="group transition hover:bg-slate-50/80 dark:hover:bg-slate-800/50 {{ $travelRequest->is_on_behalf ? 'border-l-4 border-l-amber-400 bg-amber-50/20 dark:bg-amber-950/10' : '' }}">
+                            <tr class="{{ $isDelegatedRow ? 'tr-row-delegated' : '' }}">
                                 @if($isCm && !$isDeleted)
-                                    <td class="pl-3 pr-1.5 py-3">
+                                    <td style="padding-right:4px;">
                                         @if($canCmSoftDelete)
                                             <input type="checkbox"
                                                 class="rounded border-gray-300 text-[#084c57] focus:ring-[#084c57]"
@@ -406,115 +671,101 @@
                                         @endif
                                     </td>
                                 @endif
-                                <td class="px-2 py-3 text-xs font-mono text-gray-400 tabular-nums">
+
+                                <td style="font-size:12px;color:#94a3b8;font-variant-numeric:tabular-nums;">
                                     {{ $travelRequests->firstItem() + $loop->index }}
                                 </td>
 
-                                {{-- Traveler + On Behalf Flag --}}
-                                <td class="px-2.5 py-3">
-                                    <div class="flex items-center gap-2 max-w-[190px]">
-                                        <span class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 {{ $travelRequest->is_on_behalf ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200 ring-2 ring-amber-300/60' : 'bg-cyan-50 text-[#084c57] dark:bg-cyan-950 dark:text-cyan-300' }}">
+                                {{-- Clean Traveler cell (no loud pill clutter, phone shown on detail view) --}}
+                                <td>
+                                    <div style="display:flex;align-items:center;gap:10px;min-width:170px;max-width:250px;">
+                                        <span class="tr-avatar {{ $isDelegatedRow ? 'tr-avatar-delegated' : '' }}">
                                             {{ $initials ?: 'TR' }}
                                         </span>
-                                        <div class="min-w-0">
-                                            <div class="flex items-center gap-2 flex-wrap">
-                                                <span class="font-semibold text-gray-800 dark:text-slate-100 truncate">
-                                                    {{ $travelerName }}
-                                                </span>
-                                                @if($travelRequest->is_on_behalf || $travelRequest->isOnBehalfCategory())
-                                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide bg-amber-100 text-amber-800 border border-amber-200 dark:bg-amber-900/60 dark:text-amber-200 dark:border-amber-700">
-                                                        On Behalf
-                                                    </span>
-                                                @elseif($travelRequest->isForSelf())
-                                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide bg-teal-50 text-[#084c57] border border-teal-200 dark:bg-teal-900/50 dark:text-teal-200 dark:border-teal-700">
-                                                        For Self
-                                                    </span>
+                                        <div style="min-width:0;">
+                                            <div class="tr-primary-text" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="{{ $travelerName }}">
+                                                {{ $travelerName }}
+                                            </div>
+                                            <div class="tr-meta-text" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                                                @if($isDelegatedRow)
+                                                    <span style="color:#b45309;font-weight:600;">On behalf</span> · {{ $travelRequest->user?->name ?? 'User' }}
+                                                @elseif($travelRequest->passenger_count > 1)
+                                                    {{ $travelRequest->passenger_count }} passengers
+                                                @else
+                                                    For self
                                                 @endif
                                             </div>
-                                            <p class="text-xs text-gray-400 truncate mt-0.5">
-                                                @if($travelRequest->is_on_behalf)
-                                                    Booked by <span class="font-medium text-gray-600 dark:text-slate-300">{{ $travelRequest->user?->name ?? 'User' }}</span>
-                                                @else
-                                                    {{ $travelRequest->passenger_count > 1 ? $travelRequest->passenger_count . ' passengers' : 'Solo traveler' }}
-                                                @endif
-                                                @if($travelRequest->phone_number)
-                                                    <span class="mx-1">•</span>
-                                                    <span class="font-medium text-gray-500 dark:text-slate-300">{{ $travelRequest->phone_number }}</span>
-                                                @endif
-                                            </p>
                                         </div>
                                     </div>
                                 </td>
 
-                                {{-- Route --}}
-                                <td class="px-2.5 py-3">
-                                    <div class="flex items-center gap-1 font-semibold text-xs text-gray-800 dark:text-slate-100">
+                                {{-- Single-line Route --}}
+                                <td>
+                                    <div class="tr-route-line">
                                         <span>{{ $travelRequest->origin }}</span>
-                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-[#00a8c6] flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M17 8l4 4m0 0l-4 4m4-4H3" />
-                                        </svg>
+                                        <span style="color:#0ea5b7;font-weight:700;">→</span>
                                         <span>{{ $travelRequest->destination }}</span>
                                     </div>
-                                    <div class="flex items-center gap-2 mt-1">
-                                        <span class="px-2 py-0.5 rounded text-[10px] font-semibold {{ $isIntl ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300' }}">
-                                            {{ ucfirst($travelRequest->flight_type ?? 'national') }}
-                                        </span>
+                                    <div class="tr-meta-text">
+                                        {{ $isIntl ? 'International' : 'National' }}
                                         @if($travelRequest->passenger_count > 1)
-                                            <span class="text-[11px] text-gray-400">{{ $travelRequest->passenger_count }} pax</span>
+                                            · {{ $travelRequest->passenger_count }} pax
                                         @endif
                                     </div>
                                 </td>
 
-                                {{-- Project --}}
-                                <td class="px-2.5 py-3 max-w-[150px]">
-                                    <span class="text-xs text-gray-700 dark:text-slate-300 font-medium block truncate">
-                                        {{ optional($travelRequest->project)->name ?? 'N/A' }}
-                                    </span>
-                                    @if(optional($travelRequest->project)->project_code)
-                                        <span class="text-[11px] font-mono text-gray-400">{{ $travelRequest->project->project_code }}</span>
+                                {{-- Clean Project cell --}}
+                                <td style="max-width:210px;">
+                                    <div class="tr-primary-text" style="font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="{{ $projectName }}">
+                                        {{ $projectName }}
+                                    </div>
+                                    @if($projectCode)
+                                        <div class="tr-meta-text" style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;">
+                                            {{ $projectCode }}
+                                        </div>
                                     @endif
                                 </td>
 
-                                {{-- Schedule or Deleted Meta --}}
-                                <td class="px-2.5 py-3 text-xs text-gray-600 dark:text-slate-300 tabular-nums">
+                                {{-- Travel Date / Deleted Meta --}}
+                                <td style="white-space:nowrap;font-variant-numeric:tabular-nums;">
                                     @if($isDeleted)
-                                        <div class="font-semibold text-gray-800 dark:text-slate-200">
-                                            {{ optional($travelRequest->deleted_at)->format('M d, Y · h:i A') ?? '—' }}
+                                        <div class="tr-primary-text" style="font-weight:500;">
+                                            {{ optional($travelRequest->deleted_at)->format('M d, Y') ?? '—' }}
                                         </div>
-                                        <div class="text-gray-400 mt-0.5">
-                                            By {{ optional($travelRequest->deletedBy)->name ?? 'Unknown' }} · Travel {{ \Carbon\Carbon::parse($travelRequest->travel_date)->format('M d, Y') }}
+                                        <div class="tr-meta-text">
+                                            By {{ optional($travelRequest->deletedBy)->name ?? 'Unknown' }}
                                         </div>
                                     @else
-                                        <div class="font-semibold">{{ \Carbon\Carbon::parse($travelRequest->travel_date)->format('M d, Y') }}</div>
+                                        <div class="tr-primary-text" style="font-weight:500;">
+                                            {{ \Carbon\Carbon::parse($travelRequest->travel_date)->format('M d, Y') }}
+                                        </div>
                                         @if($travelRequest->return_date)
-                                            <div class="text-gray-400 mt-0.5">→ {{ \Carbon\Carbon::parse($travelRequest->return_date)->format('M d, Y') }}</div>
-                                        @endif
-                                        @if($isCm && $travelRequest->archived_at === null && $ageDays >= 10)
-                                            <span class="mt-1 inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold {{ $ageDays > 15 ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300' : 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300' }}">
+                                            <div class="tr-meta-text">
+                                                Return {{ \Carbon\Carbon::parse($travelRequest->return_date)->format('M d') }}
+                                            </div>
+                                        @elseif($isCm && $travelRequest->archived_at === null && $ageDays >= 10)
+                                            <div class="tr-meta-text" style="color:{{ $ageDays > 15 ? '#dc2626' : '#b45309' }};font-weight:600;">
                                                 {{ $ageDays }}d unprocessed
-                                            </span>
+                                            </div>
                                         @endif
                                     @endif
                                 </td>
 
-                                {{-- Status --}}
-                                <td class="px-2.5 py-3 whitespace-nowrap">
-                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border {{ $st['pill'] }}">
-                                        <span class="w-1.5 h-1.5 rounded-full {{ $st['dot'] }}"></span>
+                                {{-- Single-line calm Status Pill --}}
+                                <td style="white-space:nowrap;">
+                                    <span class="tr-status {{ $st['class'] }}">
+                                        <span class="tr-status-dot"></span>
                                         {{ $st['label'] }}
                                     </span>
                                 </td>
 
-                                {{-- Actions --}}
-                                <td class="px-3 py-3 text-right whitespace-nowrap">
-                                    <div class="inline-flex items-center gap-1">
+                                {{-- Unified Actions --}}
+                                <td style="text-align:right;white-space:nowrap;">
+                                    <div class="tr-actions">
                                         @if($isDeleted)
                                             <form action="{{ route('travel-requests.restore', $travelRequest->id) }}" method="POST" class="inline">
                                                 @csrf
-                                                <button type="submit"
-                                                    class="px-2 py-1 rounded-lg text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition">
-                                                    Restore
-                                                </button>
+                                                <button type="submit" class="tr-btn tr-btn-secondary tr-btn-sm">Restore</button>
                                             </form>
                                             <form action="{{ route('travel-requests.force-delete', $travelRequest->id) }}" method="POST"
                                                 class="inline" data-confirm-form
@@ -522,19 +773,14 @@
                                                 data-confirm-message="Permanently remove request #{{ $travelRequest->id }}? This cannot be undone."
                                                 data-confirm-label="Delete Forever">
                                                 @csrf @method('DELETE')
-                                                <button type="submit"
-                                                    class="px-2 py-1 rounded-lg text-xs font-semibold text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/40 hover:bg-red-100 dark:hover:bg-red-900/50 transition">
-                                                    Delete Forever
-                                                </button>
+                                                <button type="submit" class="tr-btn tr-btn-danger tr-btn-sm">Delete Forever</button>
                                             </form>
                                         @else
-                                            <a href="{{ route('travel-requests.show', $travelRequest) }}"
-                                                class="px-2 py-1 rounded-lg text-xs font-semibold text-[#084c57] dark:text-cyan-300 bg-cyan-50/70 dark:bg-cyan-950/40 hover:bg-cyan-100 dark:hover:bg-cyan-900/50 transition">
+                                            <a href="{{ route('travel-requests.show', $travelRequest) }}" class="tr-btn tr-btn-secondary tr-btn-sm">
                                                 View
                                             </a>
                                             @if($travelRequest->user_id === Auth::id() && Auth::user()->can('edit own ticket') && ($travelRequest->status === 'pending_pm' || $travelRequest->status === 'pending_commercial'))
-                                                <a href="{{ route('travel-requests.edit', $travelRequest) }}"
-                                                    class="px-2 py-1 rounded-lg text-xs font-semibold text-gray-600 dark:text-slate-300 bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 transition">
+                                                <a href="{{ route('travel-requests.edit', $travelRequest) }}" class="tr-btn tr-btn-ghost tr-btn-sm">
                                                     Edit
                                                 </a>
                                             @endif
@@ -542,12 +788,10 @@
                                                 <form action="{{ route('travel-requests.destroy', $travelRequest) }}" method="POST"
                                                     class="inline" data-confirm-form
                                                     data-confirm-title="{{ $canCmSoftDelete ? 'Move to Deleted requests' : 'Delete travel request' }}"
-                                                    data-confirm-message="{{ $canCmSoftDelete ? 'Soft-delete this unprocessed request? You can restore it anytime from the Deleted requests tab.' : 'Are you sure you want to delete this travel request? This cannot be undone.' }}"
+                                                    data-confirm-message="{{ $canCmSoftDelete ? 'Soft-delete this unprocessed request? You can restore it anytime from the Deleted tab.' : 'Are you sure you want to delete this travel request? This cannot be undone.' }}"
                                                     data-confirm-label="{{ $canCmSoftDelete ? 'Move to Deleted' : 'Delete' }}">
                                                     @csrf @method('DELETE')
-                                                    <button class="px-2 py-1 rounded-lg text-xs font-semibold text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/40 hover:bg-red-100 dark:hover:bg-red-900/50 transition">
-                                                        Delete
-                                                    </button>
+                                                    <button type="submit" class="tr-btn tr-btn-danger tr-btn-sm">Delete</button>
                                                 </form>
                                             @endif
                                         @endif
@@ -556,13 +800,13 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="{{ ($isCm && !$isDeleted) ? 8 : 7 }}" class="px-6 py-14 text-center text-gray-400">
-                                    <p class="text-sm font-semibold text-gray-600 dark:text-slate-300">
+                                <td colspan="{{ ($isCm && !$isDeleted) ? 8 : 7 }}" class="tr-empty">
+                                    <div style="font-size:14px;font-weight:600;color:#334155;">
                                         {{ $isDeleted ? 'No deleted requests' : 'No travel requests found' }}
-                                    </p>
-                                    <p class="text-xs text-gray-400 mt-1">
+                                    </div>
+                                    <div style="font-size:12.5px;color:#94a3b8;margin-top:4px;">
                                         {{ $isDeleted ? 'Unprocessed requests removed by the Commercial Director appear here.' : 'Try adjusting your filters or create a new travel request.' }}
-                                    </p>
+                                    </div>
                                 </td>
                             </tr>
                         @endforelse
@@ -571,7 +815,7 @@
             </div>
 
             @if($travelRequests->hasPages())
-                <div class="px-6 py-4 border-t border-gray-100 dark:border-slate-800">
+                <div class="tr-pager">
                     {{ $travelRequests->links() }}
                 </div>
             @endif

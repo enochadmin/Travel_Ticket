@@ -95,6 +95,8 @@ class AppUser {
   bool get isCeo => hasRole('ceo');
   bool get isAdmin => hasRole('admin');
   bool get isApprover => isProjectManager || isCommercialDirector || isCeo || isAdmin;
+  bool get canViewProjectReports =>
+      isAdmin || isCommercialDirector || isCeo || hasRole('head-office-director');
   bool get canCreateRequests => !isReception && !impersonating;
 
   String get primaryRoleLabel {

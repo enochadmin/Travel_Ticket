@@ -30,8 +30,12 @@ class AuthSession extends ChangeNotifier {
   AppUser? _user;
   String? _cachedPhone;
   String _baseUrl = ApiConfig.defaultBaseUrl;
+  static const String inactivitySignedOutMessage =
+      'You have been signed out, please sign in again.';
+
   ThemeMode _themeMode = ThemeMode.light;
   int _unreadNotifications = 0;
+  int _pendingCommercialCount = 0;
   bool _initialized = false;
   AppUpdateInfo? _availableUpdate;
   bool _updateDismissed = false;
@@ -41,6 +45,7 @@ class AuthSession extends ChangeNotifier {
   DateTime _lastActivityAt = DateTime.now();
   DateTime? _lastPersistedActivityAt;
   String? _sessionNotice;
+  bool _showInactivityPopup = false;
 
   late final ApiClient api = ApiClient(
     baseUrlProvider: () => _baseUrl,
@@ -56,10 +61,12 @@ class AuthSession extends ChangeNotifier {
   String get baseUrl => _baseUrl;
   ThemeMode get themeMode => _themeMode;
   int get unreadNotifications => _unreadNotifications;
+  int get pendingCommercialCount => _pendingCommercialCount;
   AppUpdateInfo? get availableUpdate => _availableUpdate;
   Duration get inactivityTimeout => inactivityTimeoutOverride ?? _inactivityTimeout;
   DateTime get lastActivityAt => _lastActivityAt;
   String? get sessionNotice => _sessionNotice;
+  bool get showInactivityPopup => _showInactivityPopup;
   bool get hasUpdateAvailable =>
       _availableUpdate != null &&
       _availableUpdate!.isNewerThan(
@@ -70,21 +77,33 @@ class AuthSession extends ChangeNotifier {
 
   void _handleServerUnauthorized(String? reason, String message) {
     if (!isAuthenticated) return;
-    final notice = reason == 'inactivity_timeout'
-        ? message
+    final isInactivity = reason == 'inactivity_timeout';
+    final notice = isInactivity
+        ? inactivitySignedOutMessage
         : 'Your session has expired. Please sign in again.';
-    unawaited(_expireLocalSession(notice: notice));
+    unawaited(_expireLocalSession(notice: notice, showInactivityPopup: isInactivity));
   }
 
-  Future<void> _expireLocalSession({required String notice}) async {
+  Future<void> _expireLocalSession({
+    required String notice,
+    bool showInactivityPopup = false,
+  }) async {
     await _clearAuthOnly();
     _sessionNotice = notice;
+    _showInactivityPopup = showInactivityPopup;
     notifyListeners();
   }
 
+  void acknowledgeInactivityPopup() {
+    if (_showInactivityPopup) {
+      _showInactivityPopup = false;
+    }
+  }
+
   void clearSessionNotice() {
-    if (_sessionNotice != null) {
+    if (_sessionNotice != null || _showInactivityPopup) {
       _sessionNotice = null;
+      _showInactivityPopup = false;
       notifyListeners();
     }
   }
@@ -116,7 +135,8 @@ class AuthSession extends ChangeNotifier {
       final last = DateTime.fromMillisecondsSinceEpoch(savedLastMs);
       if (DateTime.now().difference(last) >= inactivityTimeout) {
         await _clearAuthOnly();
-        _sessionNotice = 'You were signed out automatically after ${inactivityTimeout.inMinutes} minutes of inactivity.';
+        _sessionNotice = inactivitySignedOutMessage;
+        _showInactivityPopup = true;
       }
     }
 
@@ -178,6 +198,7 @@ class AuthSession extends ChangeNotifier {
 
   Future<void> signIn(String email, String password) async {
     _sessionNotice = null;
+    _showInactivityPopup = false;
     final result = await api.login(email, password);
     _token = result.token;
     _user = result.user;
@@ -210,6 +231,14 @@ class AuthSession extends ChangeNotifier {
   void updateUnreadCount(int count) {
     if (_unreadNotifications != count) {
       _unreadNotifications = count;
+      notifyListeners();
+    }
+  }
+
+  void updatePendingCommercialCount(int count) {
+    final safe = count < 0 ? 0 : count;
+    if (_pendingCommercialCount != safe) {
+      _pendingCommercialCount = safe;
       notifyListeners();
     }
   }
@@ -295,14 +324,13 @@ class AuthSession extends ChangeNotifier {
 
   Future<void> signOutDueToInactivity() async {
     if (!isAuthenticated) return;
-    final mins = inactivityTimeout.inMinutes;
-    final notice = mins >= 1
-        ? 'You were signed out automatically after $mins minute${mins == 1 ? '' : 's'} of inactivity.'
-        : 'You were signed out automatically due to inactivity.';
-    await signOut(notice: notice);
+    await signOut(
+      notice: inactivitySignedOutMessage,
+      showInactivityPopup: true,
+    );
   }
 
-  Future<void> signOut({String? notice}) async {
+  Future<void> signOut({String? notice, bool showInactivityPopup = false}) async {
     try {
       if (_token != null && _token!.isNotEmpty) {
         await api.logout();
@@ -312,6 +340,7 @@ class AuthSession extends ChangeNotifier {
     }
     await _clearAuthOnly();
     _sessionNotice = notice;
+    _showInactivityPopup = showInactivityPopup;
     notifyListeners();
   }
 
@@ -319,6 +348,7 @@ class AuthSession extends ChangeNotifier {
     _token = null;
     _user = null;
     _unreadNotifications = 0;
+    _pendingCommercialCount = 0;
     await _prefs?.remove(_keyToken);
     await _prefs?.remove(_keyLastActivityMs);
   }

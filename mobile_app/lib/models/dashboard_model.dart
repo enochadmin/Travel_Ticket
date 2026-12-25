@@ -16,6 +16,74 @@ class DestinationStat {
   }
 }
 
+class ProjectTicketStat {
+  final int? projectId;
+  final String projectName;
+  final String? projectCode;
+  final int requestCount;
+  final int approvedCount;
+  final int pendingCount;
+  final int rejectedCount;
+  final double sharePercent;
+
+  const ProjectTicketStat({
+    this.projectId,
+    required this.projectName,
+    this.projectCode,
+    required this.requestCount,
+    this.approvedCount = 0,
+    this.pendingCount = 0,
+    this.rejectedCount = 0,
+    this.sharePercent = 0,
+  });
+
+  factory ProjectTicketStat.fromJson(Map<String, dynamic> json) {
+    return ProjectTicketStat(
+      projectId: (json['project_id'] as num?)?.toInt(),
+      projectName: (json['project_name'] ?? 'Unassigned').toString(),
+      projectCode: json['project_code']?.toString(),
+      requestCount: (json['request_count'] as num?)?.toInt() ?? 0,
+      approvedCount: (json['approved_count'] as num?)?.toInt() ?? 0,
+      pendingCount: (json['pending_count'] as num?)?.toInt() ?? 0,
+      rejectedCount: (json['rejected_count'] as num?)?.toInt() ?? 0,
+      sharePercent: (json['share_percent'] as num?)?.toDouble() ?? 0.0,
+    );
+  }
+}
+
+class ProjectReportModel {
+  final String period;
+  final int totalRequests;
+  final int totalProjects;
+  final ProjectTicketStat? topProject;
+  final List<ProjectTicketStat> projects;
+
+  const ProjectReportModel({
+    required this.period,
+    required this.totalRequests,
+    required this.totalProjects,
+    this.topProject,
+    required this.projects,
+  });
+
+  factory ProjectReportModel.fromJson(Map<String, dynamic> json) {
+    final rows = (json['data'] as List<dynamic>? ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .map(ProjectTicketStat.fromJson)
+        .toList();
+    final topJson = json['top_project'] as Map<String, dynamic>?;
+    return ProjectReportModel(
+      period: (json['period'] ?? 'all').toString(),
+      totalRequests: (json['total_requests'] as num?)?.toInt() ?? 0,
+      totalProjects: (json['total_projects'] as num?)?.toInt() ?? rows.length,
+      topProject: topJson != null
+          ? ProjectTicketStat.fromJson(topJson)
+          : (rows.isNotEmpty ? rows.first : null),
+      projects: rows,
+    );
+  }
+}
+
 class DashboardModel {
   final String role;
   final String title;

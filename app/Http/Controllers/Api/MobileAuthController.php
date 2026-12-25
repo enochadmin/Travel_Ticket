@@ -7,6 +7,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 
 class MobileAuthController extends MobileApiController
@@ -126,5 +127,40 @@ class MobileAuthController extends MobileApiController
         $sessionOwner->forceFill(['mobile_last_activity_at' => null])->saveQuietly();
 
         return response()->json(['message' => 'Signed out.']);
+    }
+
+    public function changePassword(Request $request): JsonResponse
+    {
+        $user = $this->authenticatedUser($request);
+
+        if ($user instanceof JsonResponse) {
+            return $user;
+        }
+
+        if ($this->activeImpersonator !== null) {
+            return response()->json([
+                'message' => 'Password changes are disabled in read-only Open-as view.',
+            ], 403);
+        }
+
+        $validated = $request->validate([
+            'current_password' => ['required', 'string'],
+            'password' => ['required', 'confirmed', Password::defaults()],
+        ]);
+
+        if (! Hash::check($validated['current_password'], $user->password)) {
+            throw ValidationException::withMessages([
+                'current_password' => ['The current password is incorrect.'],
+            ]);
+        }
+
+        $user->update([
+            'password' => $validated['password'],
+            'must_change_password' => false,
+        ]);
+
+        return response()->json([
+            'message' => 'Password updated successfully.',
+        ]);
     }
 }

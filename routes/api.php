@@ -15,8 +15,10 @@ Route::get('/app-version', [MobileAuthController::class, 'appVersion']);
 Route::post('/login', [MobileAuthController::class, 'login']);
 Route::post('/logout', [MobileAuthController::class, 'logout']);
 Route::get('/me', [MobileAuthController::class, 'me']);
+Route::post('/change-password', [MobileAuthController::class, 'changePassword']);
 
 Route::get('/dashboard', [MobileDashboardController::class, 'index']);
+Route::get('/reports/projects', [MobileDashboardController::class, 'projectReport']);
 
 Route::get('/projects', [MobileTravelRequestController::class, 'projects']);
 Route::get('/cities', [MobileTravelRequestController::class, 'cities']);

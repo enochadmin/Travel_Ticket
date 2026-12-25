@@ -230,9 +230,112 @@ class ApiClient {
     await _request('POST', '/logout');
   }
 
+  Future<String> changePassword({
+    required String currentPassword,
+    required String newPassword,
+    required String confirmPassword,
+  }) async {
+    final res = await _request(
+      'POST',
+      '/change-password',
+      body: {
+        'current_password': currentPassword,
+        'password': newPassword,
+        'password_confirmation': confirmPassword,
+      },
+    );
+    return (res['message'] ?? 'Password updated successfully.').toString();
+  }
+
   Future<DashboardModel> fetchDashboard() async {
     final res = await _request('GET', '/dashboard');
     return DashboardModel.fromJson(res['data'] as Map<String, dynamic>? ?? {});
+  }
+
+  Future<ProjectReportModel> fetchProjectReport({String period = 'all'}) async {
+    try {
+      final res = await _request(
+        'GET',
+        '/reports/projects',
+        query: {'period': period},
+      );
+      return ProjectReportModel.fromJson(res);
+    } on ApiException catch (e) {
+      if (e.statusCode != 404) rethrow;
+      // Graceful fallback when running against an older backend without /reports/projects.
+      final requests = await fetchTravelRequests(view: 'all');
+      final now = DateTime.now();
+      final filtered = requests.where((r) {
+        if (period == 'all') return true;
+        final created =
+            DateTime.tryParse(r.createdAt ?? '') ?? DateTime.tryParse(r.travelDate);
+        if (created == null) return false;
+        if (period == 'month') {
+          return created.year == now.year && created.month == now.month;
+        }
+        if (period == 'year') {
+          return created.year == now.year;
+        }
+        return true;
+      }).toList();
+
+      final grouped = <String, ({int? id, String name, String? code, int total, int approved, int pending, int rejected})>{};
+      for (final r in filtered) {
+        final key = '${r.project?.id ?? 'none'}';
+        final current = grouped[key] ??
+            (
+              id: r.project?.id,
+              name: r.project?.name ?? 'Unassigned',
+              code: r.project?.projectCode,
+              total: 0,
+              approved: 0,
+              pending: 0,
+              rejected: 0,
+            );
+        final isApproved = r.status == 'approved';
+        final isRejected = r.status == 'rejected';
+        final isPending = !isApproved && !isRejected;
+        grouped[key] = (
+          id: current.id,
+          name: current.name,
+          code: current.code,
+          total: current.total + 1,
+          approved: current.approved + (isApproved ? 1 : 0),
+          pending: current.pending + (isPending ? 1 : 0),
+          rejected: current.rejected + (isRejected ? 1 : 0),
+        );
+      }
+
+      final totalRequests = filtered.length;
+      final rows = grouped.values
+          .map(
+            (g) => ProjectTicketStat(
+              projectId: g.id,
+              projectName: g.name,
+              projectCode: g.code,
+              requestCount: g.total,
+              approvedCount: g.approved,
+              pendingCount: g.pending,
+              rejectedCount: g.rejected,
+              sharePercent: totalRequests > 0
+                  ? double.parse(((g.total / totalRequests) * 100).toStringAsFixed(1))
+                  : 0.0,
+            ),
+          )
+          .toList()
+        ..sort((a, b) {
+          final cmp = b.requestCount.compareTo(a.requestCount);
+          return cmp != 0 ? cmp : a.projectName.compareTo(b.projectName);
+        });
+
+      return ProjectReportModel(
+        period: period,
+        totalRequests: totalRequests,
+        totalProjects: rows.length,
+        topProject: rows.isNotEmpty ? rows.first : null,
+        projects: rows,
+      );
+    }
   }
 
   Future<List<ProjectModel>> fetchProjects() async {
