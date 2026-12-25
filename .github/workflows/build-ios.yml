@@ -1,0 +1,83 @@
+name: Build Native iOS App (.ipa)
+
+on:
+  workflow_dispatch:
+    inputs:
+      api_base_url:
+        description: 'Laravel API Base URL'
+        required: true
+        default: 'https://travelticketing.eecproducts.com/api'
+      export_method:
+        description: 'Apple Export Method (ad-hoc, enterprise, app-store-connect)'
+        required: true
+        default: 'ad-hoc'
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: mobile_app
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.44.8'
+          channel: 'stable'
+
+      - name: Install dependencies & verify
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test
+
+      - name: Build Signed iOS IPA (when Apple secrets are configured)
+        if: env.HAS_SIGNING == 'true'
+        env:
+          HAS_SIGNING: ${{ secrets.IOS_CERTIFICATE_BASE64 != '' && secrets.IOS_PROVISION_PROFILE_BASE64 != '' }}
+          CERT_B64: ${{ secrets.IOS_CERTIFICATE_BASE64 }}
+          CERT_PASS: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          PROFILE_B64: ${{ secrets.IOS_PROVISION_PROFILE_BASE64 }}
+        run: |
+          KEYCHAIN_PATH=$RUNNER_TEMP/app-signing.keychain-db
+          CERT_PATH=$RUNNER_TEMP/certificate.p12
+          PROFILE_PATH=$RUNNER_TEMP/profile.mobileprovision
+
+          echo -n "$CERT_B64" | base64 --decode -o "$CERT_PATH"
+          echo -n "$PROFILE_B64" | base64 --decode -o "$PROFILE_PATH"
+
+          security create-keychain -p "temp-pass" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "temp-pass" "$KEYCHAIN_PATH"
+          security import "$CERT_PATH" -P "$CERT_PASS" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security list-keychain -d user -s "$KEYCHAIN_PATH"
+
+          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+          cp "$PROFILE_PATH" ~/Library/MobileDevice/Provisioning\ Profiles/profile.mobileprovision
+
+          /usr/libexec/PlistBuddy -c "Set :method ${{ inputs.export_method }}" ios/ExportOptions.plist
+          flutter build ipa --release \
+            --dart-define=API_BASE_URL=${{ inputs.api_base_url }} \
+            --export-options-plist=ios/ExportOptions.plist
+
+      - name: Build Unsigned iOS Archive (when Apple secrets are not yet set)
+        if: ${{ secrets.IOS_CERTIFICATE_BASE64 == '' || secrets.IOS_PROVISION_PROFILE_BASE64 == '' }}
+        run: |
+          flutter build ios --release --no-codesign \
+            --dart-define=API_BASE_URL=${{ inputs.api_base_url }}
+          mkdir -p build/ios/unsigned/Payload
+          cp -r build/ios/iphoneos/Runner.app build/ios/unsigned/Payload/
+          cd build/ios/unsigned && zip -r ../../EEC-TravelPass-unsigned.ipa Payload
+
+      - name: Upload iOS Build Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: EEC-TravelPass-iOS
+          path: |
+            mobile_app/build/ios/ipa/*.ipa
+            mobile_app/build/EEC-TravelPass-unsigned.ipa
+          if-no-files-found: error

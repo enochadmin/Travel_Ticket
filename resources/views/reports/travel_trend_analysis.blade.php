@@ -6,12 +6,16 @@
         @include('reports._nav')
 
         {{-- Period Filter --}}
-        <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-gray-100 dark:border-slate-700 p-6">
-            <h2 class="text-base font-bold text-gray-700 dark:text-slate-100 mb-4">Select Comparison Period</h2>
-            <form action="{{ route('reports.travel-trend-analysis') }}" method="GET" class="flex flex-wrap gap-3">
-                @foreach(['month' => 'This Month vs Last Month', 'quarter' => 'This Quarter vs Last Quarter', 'year' => 'This Year vs Last Year'] as $value => $label)
+        <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-gray-100 dark:border-slate-800 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+                <h2 class="text-base font-bold text-gray-800 dark:text-slate-100">Travel Trend Analysis</h2>
+                <p class="text-xs text-gray-400 mt-0.5">Compare current vs previous period performance.</p>
+            </div>
+            <form action="{{ route('reports.travel-trend-analysis') }}" method="GET" class="inline-flex flex-wrap p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 gap-1">
+                @foreach(['month' => 'This Month vs Last', 'quarter' => 'This Quarter vs Last', 'year' => 'This Year vs Last'] as $value => $label)
                     <button type="submit" name="period" value="{{ $value }}"
-                        class="px-4 py-2 rounded-xl text-sm font-semibold transition {{ $period === $value ? 'bg-indigo-600 text-white' : 'bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-slate-200 hover:bg-gray-200 dark:hover:bg-slate-700' }}">
+                        class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition {{ $period === $value ? 'text-white shadow-sm' : 'text-gray-600 dark:text-slate-300 hover:text-gray-900 dark:hover:text-white' }}"
+                        @if($period === $value) style="background-color:#084c57;" @endif>
                         {{ $label }}
                     </button>
                 @endforeach
@@ -21,20 +25,18 @@
         {{-- Summary Cards --}}
         <div class="grid gap-4 sm:grid-cols-3">
             {{-- Current Period Total --}}
-            <div class="rounded-2xl border border-indigo-200 bg-indigo-50 dark:bg-indigo-950/30 dark:border-indigo-900 p-6">
-                <p class="text-xs font-semibold uppercase tracking-wider text-indigo-700 dark:text-indigo-400">Current Period - Total Requests</p>
-                <p class="mt-3 text-4xl font-bold text-indigo-800 dark:text-indigo-300">{{ $currentData['total'] }}</p>
+            <div class="rounded-2xl border border-cyan-200/70 bg-cyan-50/70 dark:bg-cyan-950/30 dark:border-cyan-900/60 p-6">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-[#084c57] dark:text-cyan-400">Current Period — Total</p>
+                <p class="mt-2 text-4xl font-extrabold text-[#053841] dark:text-cyan-300 tabular-nums">{{ $currentData['total'] }}</p>
                 <div class="mt-3 flex items-center gap-2">
                     @if($growthData['total']['trend'] === 'up')
-                        <svg class="w-5 h-5 text-green-500" fill="currentColor" viewBox="0 0 20 20">
-                            <path fill-rule="evenodd" d="M12 5a1 1 0 011 1v5.586l1.293-1.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 111.414-1.414L11 12.586V6a1 1 0 011-1z" clip-rule="evenodd" />
-                        </svg>
-                        <span class="text-sm font-semibold text-green-700 dark:text-green-400">{{ abs($growthData['total']['percent']) }}% increase</span>
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                            ↑ {{ abs($growthData['total']['percent']) }}% increase
+                        </span>
                     @else
-                        <svg class="w-5 h-5 text-red-500" fill="currentColor" viewBox="0 0 20 20">
-                            <path fill-rule="evenodd" d="M12 15a1 1 0 01-1 1H9a1 1 0 01-1-1v-5.586l-1.293 1.293a1 1 0 01-1.414-1.414l4-4a1 1 0 011.414 0l4 4a1 1 0 01-1.414 1.414L11 9.414V15z" clip-rule="evenodd" />
-                        </svg>
-                        <span class="text-sm font-semibold text-red-700 dark:text-red-400">{{ abs($growthData['total']['percent']) }}% decrease</span>
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
+                            ↓ {{ abs($growthData['total']['percent']) }}% decrease
+                        </span>
                     @endif
                 </div>
             </div>
@@ -145,7 +147,8 @@
 
                 <div class="flex items-end gap-2">
                     <button type="submit"
-                        class="flex-1 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl transition">
+                        class="flex-1 px-4 py-2.5 text-white text-sm font-semibold rounded-xl transition hover:opacity-95"
+                        style="background: linear-gradient(135deg,#053841,#00a8c6);">
                         Apply Filters
                     </button>
                     <a href="{{ route('reports.travel-trend-analysis') }}"
@@ -175,7 +178,7 @@
                             {
                                 label: 'Current Period',
                                 data: {!! json_encode($chartData['current']) !!},
-                                backgroundColor: '#3b82f6',
+                                backgroundColor: '#00a8c6',
                                 borderRadius: 6,
                             },
                             {

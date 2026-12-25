@@ -5,23 +5,27 @@
 
         @include('reports._nav')
 
-        <div class="flex justify-end">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+                <h2 class="text-xl font-bold text-gray-900 dark:text-slate-100">Frequent Travelers</h2>
+                <p class="text-xs text-gray-500 dark:text-slate-400 mt-0.5">Top travelers ranked by processed trips and destinations.</p>
+            </div>
             @include('reports._export', ['route' => 'reports.export.frequent-travelers', 'filters' => $filters])
         </div>
 
         {{-- Summary Cards --}}
         <div class="grid gap-4 sm:grid-cols-3">
-            <div class="rounded-2xl border border-gray-100 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 shadow-sm">
-                <p class="text-xs font-semibold uppercase tracking-wider text-gray-400">Total Requests</p>
-                <p class="mt-2 text-3xl font-bold text-gray-800 dark:text-slate-100">{{ $totalRequests }}</p>
+            <div class="rounded-2xl border border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-gray-400">Processed Trips</p>
+                <p class="mt-2 text-3xl font-extrabold text-gray-800 dark:text-slate-100 tabular-nums">{{ $totalRequests }}</p>
             </div>
-            <div class="rounded-2xl border border-indigo-200 bg-indigo-50 dark:bg-indigo-950/30 dark:border-indigo-900 p-5">
-                <p class="text-xs font-semibold uppercase tracking-wider text-indigo-700 dark:text-indigo-400">Unique Travelers</p>
-                <p class="mt-2 text-3xl font-bold text-indigo-800 dark:text-indigo-300">{{ $totalTravelers }}</p>
+            <div class="rounded-2xl border border-cyan-200/70 bg-cyan-50/70 dark:bg-cyan-950/30 dark:border-cyan-900/60 p-5">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-[#084c57] dark:text-cyan-400">Unique Travelers</p>
+                <p class="mt-2 text-3xl font-extrabold text-[#053841] dark:text-cyan-300 tabular-nums">{{ $totalTravelers }}</p>
             </div>
-            <div class="rounded-2xl border border-purple-200 bg-purple-50 dark:bg-purple-950/30 dark:border-purple-900 p-5">
-                <p class="text-xs font-semibold uppercase tracking-wider text-purple-700 dark:text-purple-400">Average Trips/Person</p>
-                <p class="mt-2 text-3xl font-bold text-purple-800 dark:text-purple-300">{{ $totalTravelers > 0 ? round($totalRequests / $totalTravelers, 1) : 0 }}</p>
+            <div class="rounded-2xl border border-emerald-200/70 bg-emerald-50/70 dark:bg-emerald-950/30 dark:border-emerald-900/60 p-5">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">Average Trips / Person</p>
+                <p class="mt-2 text-3xl font-extrabold text-emerald-800 dark:text-emerald-300 tabular-nums">{{ $totalTravelers > 0 ? round($totalRequests / $totalTravelers, 1) : 0 }}</p>
             </div>
         </div>
 
@@ -76,7 +80,8 @@
 
                 <div class="flex items-end gap-2">
                     <button type="submit"
-                        class="flex-1 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl transition">
+                        class="flex-1 px-4 py-2.5 text-white text-sm font-semibold rounded-xl transition hover:opacity-95"
+                        style="background: linear-gradient(135deg,#053841,#00a8c6);">
                         Apply Filters
                     </button>
                     <a href="{{ route('reports.frequent-travelers') }}"
@@ -109,7 +114,8 @@
                         @forelse($travelers as $index => $traveler)
                             <tr class="hover:bg-gray-50 dark:hover:bg-slate-800 transition">
                                 <td class="px-6 py-4">
-                                    <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-indigo-100 dark:bg-indigo-900 text-indigo-700 dark:text-indigo-300 font-bold text-sm">
+                                    <span class="inline-flex items-center justify-center w-8 h-8 rounded-full font-bold text-xs {{ $index === 0 ? 'text-white' : 'bg-cyan-50 dark:bg-cyan-950 text-[#084c57] dark:text-cyan-300' }}"
+                                        @if($index === 0) style="background: linear-gradient(135deg,#053841,#00a8c6);" @endif>
                                         {{ $index + 1 }}
                                     </span>
                                 </td>
@@ -120,10 +126,7 @@
                                     <p class="text-gray-600 dark:text-slate-400 text-xs">{{ $traveler->user_email }}</p>
                                 </td>
                                 <td class="px-6 py-4 text-center">
-                                    <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-300 font-bold">
-                                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                                            <path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5.951-1.429 5.951 1.429a1 1 0 001.169-1.409l-7-14z" />
-                                        </svg>
+                                    <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-cyan-50 dark:bg-cyan-950/60 text-[#084c57] dark:text-cyan-300 text-xs font-bold tabular-nums">
                                         {{ $traveler->trip_count }}
                                     </span>
                                 </td>
@@ -186,7 +189,7 @@
                         datasets: [{
                             label: 'Number of Requests',
                             data: {!! json_encode($chartData['data']) !!},
-                            backgroundColor: '#8b5cf6',
+                            backgroundColor: '#00a8c6',
                             borderRadius: 6,
                             borderSkipped: false,
                         }]

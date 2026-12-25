@@ -27,6 +27,10 @@ class UserController extends Controller
                     ->orWhere('email', 'like', '%' . $search . '%');
             });
         }
+
+        if ($request->boolean('unassigned')) {
+            $query->whereNull('project_id');
+        }
         
         $users = $query->orderBy('name')->paginate(15)->withQueryString();
 

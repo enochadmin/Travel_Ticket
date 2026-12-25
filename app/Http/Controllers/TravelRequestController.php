@@ -9,6 +9,7 @@ use App\Models\City;
 use App\Notifications\TicketStatusUpdated;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\Rule;
 
@@ -74,12 +75,16 @@ class TravelRequestController extends Controller
         }
         $query = TravelRequest::with(['user', 'project']);
         $viewType = $request->query('view');
+        $outdatedFilter = trim((string) $request->query('outdated', ''));
+        $isDeletedView = $user->hasRole('commercial-director') && $viewType === 'deleted';
 
-        if ($user->hasRole('commercial-director')) {
+        if ($isDeletedView) {
+            $query = TravelRequest::onlyTrashed()->with(['user', 'project', 'deletedBy']);
+        } elseif ($user->hasRole('commercial-director')) {
             if ($viewType === 'personal') {
                 $query->where('user_id', $user->id);
-            } elseif ($viewType === 'all') {
-                // Total card: every request in the system (no default filter).
+            } elseif ($viewType === 'all' || $outdatedFilter !== '') {
+                // Total / Outdated cleanup view: evaluate all unprocessed queues unless explicitly filtered by status.
             } elseif (($viewType === 'approved' || $viewType === null) && ! $request->filled('status')) {
                 // Default Travel Requests tab and "approved" history: only requests approved by the PM
                 // (i.e. awaiting the Commercial Director's decision). Explicit ?status= filters take precedence.
@@ -105,6 +110,8 @@ class TravelRequestController extends Controller
         $flightType = $request->query('flight_type');
         $projectId = $request->query('project_id');
         $headOfficeOnly = $request->boolean('head_office_only');
+        $delegatedOnly = $request->boolean('delegated_only');
+        $bookingCategory = $request->query('booking_category');
         $dateFrom = $request->query('date_from');
         $dateTo = $request->query('date_to');
         $keyword = trim((string) $request->query('keyword', ''));
@@ -133,6 +140,14 @@ class TravelRequestController extends Controller
             $query->forHeadOffice();
         }
 
+        if ($delegatedOnly) {
+            $query->where('is_on_behalf', true);
+        }
+
+        if (in_array($bookingCategory, [TravelRequest::CATEGORY_FOR_SELF, TravelRequest::CATEGORY_ON_BEHALF], true)) {
+            $query->where('booking_category', $bookingCategory);
+        }
+
         if ($flightType) {
             $query->where('flight_type', $flightType);
         }
@@ -145,12 +160,26 @@ class TravelRequestController extends Controller
             $query->whereDate('travel_date', '<=', $dateTo);
         }
 
+        if (! $isDeletedView && $user->hasRole('commercial-director') && $outdatedFilter !== '') {
+            if ($outdatedFilter === 'past_due') {
+                $query->pastTravelDateUnprocessed();
+            } else {
+                $days = is_numeric($outdatedFilter) && (int) $outdatedFilter > 1
+                    ? (int) $outdatedFilter
+                    : 10;
+                $query->outdatedUnprocessed($days);
+            }
+        }
+
         if ($keyword !== '') {
             $query->where(function ($q) use ($keyword) {
                 $q->where('destination', 'like', '%' . $keyword . '%')
                     ->orWhere('origin', 'like', '%' . $keyword . '%')
                     ->orWhere('purpose', 'like', '%' . $keyword . '%')
                     ->orWhere('remarks', 'like', '%' . $keyword . '%')
+                    ->orWhere('traveler_name', 'like', '%' . $keyword . '%')
+                    ->orWhere('traveler_department', 'like', '%' . $keyword . '%')
+                    ->orWhere('phone_number', 'like', '%' . $keyword . '%')
                     ->orWhereHas('user', function ($u) use ($keyword) {
                         $u->where('name', 'like', '%' . $keyword . '%')
                             ->orWhere('email', 'like', '%' . $keyword . '%');
@@ -172,15 +201,34 @@ class TravelRequestController extends Controller
             'status' => $status,
             'project_id' => $projectId,
             'head_office_only' => $headOfficeOnly,
+            'delegated_only' => $delegatedOnly,
+            'booking_category' => $bookingCategory,
             'flight_type' => $flightType,
             'date_from' => $dateFrom,
             'date_to' => $dateTo,
             'keyword' => $keyword,
             'view' => $viewType,
+            'outdated' => $outdatedFilter,
         ];
 
-        $travelRequests = $query->latest()->paginate(10)->withQueryString();
-        return view('travel_requests.index', compact('travelRequests', 'projects', 'filters'));
+        $deletedCount = $user->hasRole('commercial-director')
+            ? TravelRequest::onlyTrashed()->count()
+            : 0;
+        $showCmCleanupGuide = $user->hasRole('commercial-director')
+            && ! $user->hasSeenCmCleanupGuide();
+
+        $travelRequests = ($isDeletedView ? $query->latest('deleted_at') : $query->latest())
+            ->paginate(10)
+            ->withQueryString();
+
+        return view('travel_requests.index', compact(
+            'travelRequests',
+            'projects',
+            'filters',
+            'isDeletedView',
+            'deletedCount',
+            'showCmCleanupGuide'
+        ));
     }
 
     public function create(Request $request)
@@ -215,8 +263,10 @@ class TravelRequestController extends Controller
             }
 
             $cities = $this->citiesForSelect(old('origin'), old('destination'));
+            $cachedPhone = $this->resolveCachedPhone($user);
+            $showBookingCategoryPopup = ! $user->hasSeenBookingCategoryGuide() && ! session()->has('errors');
 
-            return view('travel_requests.create', compact('preselectedProject', 'projects', 'cities'));
+            return view('travel_requests.create', compact('preselectedProject', 'projects', 'cities', 'cachedPhone', 'showBookingCategoryPopup'));
         }
 
         // Privileged roles can select any project (or use a preselected one)
@@ -227,8 +277,10 @@ class TravelRequestController extends Controller
         }
 
         $cities = $this->citiesForSelect(old('origin'), old('destination'));
+        $cachedPhone = $this->resolveCachedPhone($user);
+        $showBookingCategoryPopup = ! $user->hasSeenBookingCategoryGuide() && ! session()->has('errors');
 
-        return view('travel_requests.create', compact('preselectedProject', 'projects', 'cities'));
+        return view('travel_requests.create', compact('preselectedProject', 'projects', 'cities', 'cachedPhone', 'showBookingCategoryPopup'));
     }
 
     public function store(Request $request)
@@ -259,7 +311,22 @@ class TravelRequestController extends Controller
 
         $travelRequest = new TravelRequest($validated);
         $travelRequest->user_id = Auth::id();
+        $travelRequest->is_on_behalf = (bool) ($validated['is_on_behalf'] ?? false);
+        $travelRequest->booking_category = $travelRequest->is_on_behalf
+            ? TravelRequest::CATEGORY_ON_BEHALF
+            : TravelRequest::CATEGORY_FOR_SELF;
+        $travelRequest->traveler_name = $travelRequest->is_on_behalf ? ($validated['traveler_name'] ?? null) : null;
+        $travelRequest->traveler_department = $travelRequest->is_on_behalf ? ($validated['traveler_department'] ?? null) : null;
+        $travelRequest->phone_number = $validated['phone_number'] ?? null;
         $travelRequest->project_id = $request->project_id;
+
+        if (! $user->hasSeenBookingCategoryGuide()) {
+            $user->forceFill(['booking_category_guide_seen_at' => now()])->save();
+        }
+
+        if (filled($travelRequest->phone_number)) {
+            Cache::put('user_last_phone_' . $user->id, $travelRequest->phone_number, now()->addDays(90));
+        }
         $travelRequest->origin = $validated['origin'];
         $travelRequest->passenger_count = $validated['passenger_count'];
         $travelRequest->flight_type = $validated['flight_type'];
@@ -420,6 +487,9 @@ class TravelRequestController extends Controller
 
         $oldStatus = $travelRequest->status;
         $travelRequest->update($validated);
+        if (filled($validated['phone_number'] ?? null)) {
+            Cache::put('user_last_phone_' . $user->id, $validated['phone_number'], now()->addDays(90));
+        }
         $travelRequest->load('project'); // refresh relation in case the project changed
 
         // Recompute the approval stage for the (possibly) new project, so the request
@@ -452,14 +522,28 @@ class TravelRequestController extends Controller
 
     public function destroy(TravelRequest $travelRequest)
     {
-        if (Auth::user()->hasRole('reception')) {
+        $user = Auth::user();
+        if ($user->hasRole('reception')) {
             abort(403);
         }
+
+        // Commercial Director may soft-delete any unprocessed request (not yet archived by Reception).
+        if ($user->hasRole('commercial-director')) {
+            if ($travelRequest->archived_at !== null) {
+                abort(403, 'Processed tickets archived by Reception cannot be deleted.');
+            }
+
+            $travelRequest->forceFill(['deleted_by' => $user->id])->saveQuietly();
+            $travelRequest->delete();
+
+            return redirect()->back()->with('success', 'Travel request #' . $travelRequest->id . ' moved to Deleted requests.');
+        }
+
         // Only the user who created the request may delete it.
         if ($travelRequest->user_id != Auth::id()) {
             abort(403, 'You can only delete your own requests.');
         }
-        if (! Auth::user()->can('delete own ticket')) {
+        if (! $user->can('delete own ticket')) {
             abort(403, 'You do not have permission to delete requests.');
         }
 
@@ -469,15 +553,92 @@ class TravelRequestController extends Controller
         // - CD-managed project (no PM): pending_commercial IS the first stage
         $isFirstStage = $travelRequest->status === 'pending_pm'
             || ($travelRequest->status === 'pending_commercial'
-                && (Auth::user()->hasAnyRole(['project-manager', 'head-office-manager']) || $travelRequest->project?->managerIsCommercialDirector()));
+                && ($user->hasAnyRole(['project-manager', 'head-office-manager']) || $travelRequest->project?->managerIsCommercialDirector()));
 
         if (! $isFirstStage) {
             abort(403, 'You can only delete a ticket that is still pending review (before approval).');
         }
 
+        $travelRequest->forceFill(['deleted_by' => $user->id])->saveQuietly();
         $travelRequest->delete();
 
         return redirect()->route('travel-requests.index')->with('success', 'Travel request deleted successfully.');
+    }
+
+    public function bulkDestroy(Request $request)
+    {
+        $user = Auth::user();
+        if (! $user->hasRole('commercial-director')) {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'ticket_ids' => ['required', 'array', 'min:1'],
+            'ticket_ids.*' => ['required', 'integer'],
+        ]);
+
+        $tickets = TravelRequest::whereIn('id', $validated['ticket_ids'])
+            ->whereNull('archived_at')
+            ->get();
+
+        $deletedCount = 0;
+        foreach ($tickets as $ticket) {
+            $ticket->forceFill(['deleted_by' => $user->id])->saveQuietly();
+            $ticket->delete();
+            $deletedCount++;
+        }
+
+        return redirect()->back()->with('success', $deletedCount . ' travel request(s) moved to Deleted requests.');
+    }
+
+    public function restore(int $travelRequestId)
+    {
+        $user = Auth::user();
+        if (! $user->hasRole('commercial-director')) {
+            abort(403);
+        }
+
+        $ticket = TravelRequest::onlyTrashed()->findOrFail($travelRequestId);
+        $ticket->forceFill(['deleted_by' => null])->saveQuietly();
+        $ticket->restore();
+
+        return redirect()->back()->with('success', 'Travel request #' . $ticket->id . ' restored.');
+    }
+
+    public function forceDelete(int $travelRequestId)
+    {
+        $user = Auth::user();
+        if (! $user->hasRole('commercial-director')) {
+            abort(403);
+        }
+
+        $ticket = TravelRequest::onlyTrashed()->findOrFail($travelRequestId);
+        $ticket->forceDelete();
+
+        return redirect()->back()->with('success', 'Travel request #' . $travelRequestId . ' permanently deleted.');
+    }
+
+    public function dismissCmCleanupGuide(Request $request)
+    {
+        $user = Auth::user();
+        if (! $user->hasRole('commercial-director')) {
+            abort(403);
+        }
+
+        if (! $user->hasSeenCmCleanupGuide()) {
+            $user->forceFill(['cm_cleanup_guide_seen_at' => now()])->save();
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json(['ok' => true]);
+        }
+
+        $redirectTo = $request->input('redirect_to');
+        if (is_string($redirectTo) && str_starts_with($redirectTo, url('/'))) {
+            return redirect()->to($redirectTo);
+        }
+
+        return redirect()->back();
     }
 
     public function approve(Request $request, TravelRequest $travelRequest)
@@ -631,6 +792,10 @@ class TravelRequestController extends Controller
     private function validateTravelRequest(Request $request, bool $includeProject = true): array
     {
         $rules = [
+            'is_on_behalf' => 'sometimes|boolean',
+            'traveler_name' => 'required_if:is_on_behalf,1|nullable|string|max:255',
+            'traveler_department' => 'nullable|string|max:255',
+            'phone_number' => 'required|string|max:30',
             'destination' => ['required', 'string', 'max:255', Rule::exists('cities', 'name')->where('is_active', true)],
             'origin' => ['required', 'string', 'max:255', Rule::exists('cities', 'name')->where('is_active', true)],
             'passenger_count' => 'required|integer|min:1|max:50',
@@ -668,5 +833,25 @@ class TravelRequestController extends Controller
         }
 
         return $validated;
+    }
+
+    private function resolveCachedPhone(User $user): ?string
+    {
+        $cached = Cache::get('user_last_phone_' . $user->id);
+        if (filled($cached)) {
+            return (string) $cached;
+        }
+
+        $lastUsed = TravelRequest::where('user_id', $user->id)
+            ->whereNotNull('phone_number')
+            ->latest('id')
+            ->value('phone_number');
+
+        if (filled($lastUsed)) {
+            Cache::put('user_last_phone_' . $user->id, $lastUsed, now()->addDays(90));
+            return (string) $lastUsed;
+        }
+
+        return filled($user->phone) ? (string) $user->phone : null;
     }
 }
